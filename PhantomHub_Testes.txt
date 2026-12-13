@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v50)
+-- PHANTOM HUB V1.0 (Testes v51)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v50",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v51",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -10779,9 +10779,10 @@ local function cicloFarm()
 		if cookwareObj then
 			for _, dd in ipairs(cookwareObj:GetDescendants()) do
 				if dd:IsA("ProximityPrompt") then
+					if dd.Name == "OpenProcessorContainer" then return dd end -- v51: prompt exato dos Utensilios (filho do Part do Cookware)
 					if not primeiroPrompt then primeiroPrompt = dd end
 					local txtP = string.lower((dd.ActionText or "") .. " " .. (dd.ObjectText or ""))
-					if string.find(txtP, "utensilios", 1, true) or string.find(txtP, "cozinha", 1, true) then return dd end
+					if string.find(txtP, "utensilios", 1, true) or string.find(txtP, "cozinha", 1, true) or string.find(txtP, "cookware", 1, true) then return dd end -- v51: ActionText=Cookware ObjectText=Open cookware
 				end
 			end
 		end
