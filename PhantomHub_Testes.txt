@@ -7929,7 +7929,7 @@ local antigoMarker = workspace:FindFirstChild("LandingMarker")
 if antigoMarker then antigoMarker:Destroy() end
 
 local markerPart = criarDisco("LandingMarker", Color3.fromRGB(0, 255, 140), 1, HOLE_RADIUS * 2)
-markerPart.Material = Enum.Material.SmoothPlastic
+markerPart.Material = Enum.Material.Neon -- v19 (Testes): cores fortes do marcador
 
 -- Anel vazado do range (so a borda, nao tampa o chao)
 for i = 1, 32 do
@@ -8511,8 +8511,18 @@ connect(RunService.RenderStepped, function()
 			ultimoFitPos = pontoMostrar
 			ultimoFitCheck = os.clock()
 		end
-		markerPart.Color = fitCache and Color3.fromRGB(0, 255, 140) or Color3.fromRGB(255, 190, 60) -- v7: amarelo = sem encaixe aqui (busca vizinhao/fallback espama no previsto)
-		markerPart.Transparency = (mostrarMarker and autoLigado) and (fitCache and 0.82 or 0.78) or 1
+		-- cores v19 (Testes): vermelho forte perto de mim; verde/amarelo vivos, sem transparencia fraca
+		local pertoDeMim = meuRoot and (pontoMostrar - meuRoot.Position).Magnitude < DIST_MIN_VOCE
+		if pertoDeMim then
+			markerPart.Color = Color3.fromRGB(255, 30, 30)
+			markerPart.Transparency = (mostrarMarker and autoLigado) and 0.2 or 1
+		elseif fitCache then
+			markerPart.Color = Color3.fromRGB(0, 255, 120)
+			markerPart.Transparency = (mostrarMarker and autoLigado) and 0.35 or 1
+		else
+			markerPart.Color = Color3.fromRGB(255, 180, 0)
+			markerPart.Transparency = (mostrarMarker and autoLigado) and 0.35 or 1
+		end
 	end
 
 	if autoLigado and voando and flyPos and not jaPintouVoo then
