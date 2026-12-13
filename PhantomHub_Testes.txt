@@ -7535,6 +7535,9 @@ local ultimoFitPos = nil
 local ultimoBuscaTempo = -999
 local ultimoAlvoNome = ""
 local tempoArInicio = nil
+local VELOCIDADE_MIN_BURACO = 8 -- v12 (Testes): velocidade especifica p/ buraco andando (nem devagar, nem tap)
+local tempoAndandoInicio = nil -- v12: exige andar continuo por 0,15s
+local tempoAndandoAlvo = nil
 
 local function str(v)
 	if type(v) ~= "table" then return tostring(v) end
@@ -8392,7 +8395,17 @@ connect(RunService.RenderStepped, function()
 		jaPintouVoo = false
 	end
 
-	local andando = (not noAr) and velocidadeXZ > 3
+	-- v12 (Testes): passinho/tap curto nao coloca buraco andando; so velocidade >= VELOCIDADE_MIN_BURACO sustentada por 0,15s no mesmo alvo.
+	if (not noAr) and velocidadeXZ >= VELOCIDADE_MIN_BURACO then
+		if not tempoAndandoInicio or tempoAndandoAlvo ~= alvo.Name then
+			tempoAndandoInicio = os.clock()
+			tempoAndandoAlvo = alvo.Name
+		end
+	else
+		tempoAndandoInicio = nil
+		tempoAndandoAlvo = nil
+	end
+	local andando = (not noAr) and velocidadeXZ >= VELOCIDADE_MIN_BURACO and tempoAndandoInicio ~= nil and (os.clock() - tempoAndandoInicio) >= 0.15
 	local aheadPos, aheadNormal, aheadInst = nil, nil, nil
 	if andando then
 		local lead = math.clamp(math.max(distanciaEfetiva(), predictRetryDist + 0.1), 4, 30) -- padrao; recusou: parte da distancia que falhou +0.1
