@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v95)
+-- PHANTOM HUB V1.0 (Testes v96)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v95",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v96",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -11103,17 +11103,21 @@ local function cicloPipoca() -- v86 (Testes): sequencia estrita 1 evento por vez
 	-- processar
 	setFarmStatus("Ligando processamento (pipoca)...")
 	BlinkRemote:FireServer(buffer.fromstring(string.char(29, 32)), {medPan}) -- v81: processar (capturado)
+	local prontoLabel = acharLabelStatusUtensilios() -- v96: mesmo sinal de GUI do ovo (so le se o painel ja estiver aberto)
 	local tP = os.clock()
 	local viuProcessing = false
 	local pronto = false
+	local tentouReligar = false -- v96: igual ovo
 	while farmPipocaOn do
 		if medPan:GetAttribute("CanBeCollected") or medPan:GetAttribute("BurnedResult") then pronto = true; break end
-		if medPan:GetAttribute("Processing") then viuProcessing = true elseif viuProcessing then pronto = true; break end
-		if viuProcessing and os.clock() - tP > 20 then pronto = true; break end -- v81: fallback de tempo generoso (atributo e o sinal principal)
-		if os.clock() - tP > 4 and not viuProcessing and not medPan:GetAttribute("Busy") then break end -- v86: nao ligou = tenta processar de novo no proximo ciclo (sem voltar pra geladeira)
+		if prontoLabel and string.find(prontoLabel.Text or "", "Pronto para desligar", 1, true) then pronto = true; break end -- v96: botao Desligar apareceu = desliga agora, antes de queimar (igual ovo)
+		if prontoLabel and not guiVisivelNaTela(prontoLabel) then prontoLabel = acharLabelStatusUtensilios() end -- v96: idem ovo
+		if medPan:GetAttribute("Processing") then viuProcessing = true elseif viuProcessing then pronto = true; break end -- v96: Processing caiu = pronto (igual ovo)
+		if viuProcessing and os.clock() - tP > 9.5 then pronto = true; break end -- v96: fallback de tempo do ovo (9.5s)
+		if not tentouReligar and not viuProcessing and not medPan:GetAttribute("Busy") and os.clock() - tP > 1.5 then tentouReligar = true; BlinkRemote:FireServer(buffer.fromstring(string.char(29, 32)), {medPan}) end -- v96: religar uma vez igual ovo
 		setFarmStatus("Estourando pipoca...")
 		if os.clock() - tP > 90 then break end
-		task.wait(0.1)
+		task.wait(0.1) -- v96: poll rapido igual ovo
 	end
 	if not farmPipocaOn then return false end
 	if pronto then
