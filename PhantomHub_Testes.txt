@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v36)
+-- PHANTOM HUB V1.0 (Testes v37)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v36",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v37",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -10484,6 +10484,7 @@ end
 
 -- FARM OVOS (aba nova, indice 12) - geladeira -> panela -> coletar (remotes do spy)
 ;(function()
+print("[FarmOvo] carregando modulo...") -- v37 diag
 local farmPage = frame:FindFirstChild("FarmPage")
 if not farmPage then return end
 if env.YangFarmCleanup then pcall(env.YangFarmCleanup) end
@@ -10623,7 +10624,7 @@ local function loopFarm()
 		local ok, err = pcall(cicloFarm)
 		if not ok then
 			setFarmStatus("Erro no farm (vendo log)...")
-			warn("[FarmOvo]", err)
+			print("[FarmOvo] erro ciclo: " .. tostring(err)) -- v37 diag
 		end
 		task.wait(0.5)
 	end
@@ -10631,18 +10632,22 @@ local function loopFarm()
 end
 
 connect(farmToggle.Activated, function()
-	farmOn = not farmOn
-	farmToggle.Text = farmOn and "FARM OVO: ON" or "FARM OVO: OFF"
-	farmToggle.BackgroundColor3 = farmOn and Color3.fromRGB(35,150,95) or Color3.fromRGB(155,45,55)
-	if farmOn and not farmRodando then
-		task.spawn(loopFarm)
-	elseif not farmOn then
-		setFarmStatus("Parado")
-	end
+	local okT, errT = pcall(function() -- v37 diag: captura erro do toggle com linha
+		farmOn = not farmOn
+		farmToggle.Text = farmOn and "FARM OVO: ON" or "FARM OVO: OFF"
+		farmToggle.BackgroundColor3 = farmOn and Color3.fromRGB(35,150,95) or Color3.fromRGB(155,45,55)
+		if farmOn and not farmRodando then
+			task.spawn(loopFarm)
+		elseif not farmOn then
+			setFarmStatus("Parado")
+		end
+	end)
+	if not okT then print("[FarmOvo] erro toggle: " .. tostring(errT)) end
 end)
 
 env.YangFarmCleanup = function()
 	farmOn = false
 end
+print("[FarmOvo] modulo carregado") -- v37 diag
 end)()
 
