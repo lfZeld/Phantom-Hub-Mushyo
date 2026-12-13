@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v78)
+-- PHANTOM HUB V1.0 (Testes v79)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v78",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v79",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -10727,7 +10727,7 @@ local function cicloFarm()
 	end
 	irParaPonto(GELADEIRA_POS, fridge and fridge:GetPivot().Position) -- v48: ponto exato, sem atravessar a parede
 	task.wait(0.35)
-	-- v78 (Testes): SEM cooldown nenhum - Door/Open + remote de pegar NO MESMO INSTANTE (teste do usuario no Cobalt); clique no Ovo so de fallback
+	-- v79 (Testes): SEM cooldown nenhum - abre (Door/Open) e CLICA no Ovo primeiro (pedido do usuario); remote direto so de reforco
 	local function esperarEgg(seg)
 		local t0 = os.clock()
 		while farmOn and os.clock() - t0 < seg do
@@ -10826,18 +10826,19 @@ local function cicloFarm()
 		local evts = mods and mods:FindFirstChild("Events")
 		evRemote = evts and evts:FindFirstChild("RemoteEvent")
 	end
-	if evRemote then pcall(function() evRemote:FireServer("Door", "RefrigeratorDoor", "Open") end) end -- v78: abre a geladeira
-	local eggFresco = intoFridge:FindFirstChild("Egg") or eggInst -- v78: resolve fresco NA MESMA HORA
+	if evRemote then pcall(function() evRemote:FireServer("Door", "RefrigeratorDoor", "Open") end) end -- v79: abre a geladeira (sem cooldown nenhum)
 	setFarmStatus("Pegando ovo na geladeira...")
-	BlinkRemote:FireServer(buffer.fromstring("x"), {eggFresco}) -- v78: remote de pegar imediatamente, sem espera nenhuma
-	local charEgg = esperarEgg(1)
-	if not charEgg and farmOn then -- v78: fallback 1 - clique no Ovo
-		clicarOvo()
-		charEgg = esperarEgg(1.5)
-	end
-	if not charEgg and farmOn then -- v78: fallback 2 - remote direto de novo
+	local charEgg = nil
+	clicarOvo() -- v79: CLIQUE no Ovo primeiro (na v78 ele era fallback e o remote pegava antes - nunca executava)
+	charEgg = esperarEgg(1.5)
+	if not charEgg and farmOn then -- v79: remote direto so se o clique nao pegar
 		tentarPegarOvo()
 		charEgg = esperarEgg(1.2)
+	end
+	if not charEgg and farmOn then -- v79: ultima cartada - clique de novo + remote
+		clicarOvo()
+		charEgg = esperarEgg(1.5)
+		if not charEgg and farmOn then tentarPegarOvo(); charEgg = esperarEgg(1.2) end
 	end
 	if not farmOn then return false end
 	if not charEgg then
