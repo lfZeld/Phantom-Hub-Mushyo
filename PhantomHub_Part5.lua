@@ -12,7 +12,7 @@ local green = S.green
 local muted = S.muted
 local red = S.red
 -- AUTO PINCEL - TOOL (aba nova, acima do Aim Lock) - v27 busca rapida de local valido
-(function()
+;(function()
 local pincelPage = frame:FindFirstChild("AutoPincelPage")
 if env.YangPincelCleanup then pcall(env.YangPincelCleanup) end
     if env.PhantomPoolCleanup then pcall(env.PhantomPoolCleanup) end
@@ -32,8 +32,15 @@ local RunService = game:GetService("RunService")
 local UIS = game:GetService("UserInputService")
 local player = Players.LocalPlayer
 
-local DefnetFunction = game:GetService("ReplicatedStorage")
-	:WaitForChild("Modules"):WaitForChild("Defnet"):WaitForChild("DefnetFunction")
+local DefnetFunction = nil
+do
+	local rsMod = game:GetService("ReplicatedStorage"):WaitForChild("Modules", 10)
+	local defnetMod = rsMod and rsMod:WaitForChild("Defnet", 10)
+	DefnetFunction = defnetMod and defnetMod:WaitForChild("DefnetFunction", 10)
+	if not DefnetFunction then
+		DefnetFunction = game:GetService("ReplicatedStorage"):FindFirstChild("DefnetFunction", true)
+	end
+end
 
 local autoLigado = false
 local friendDetectLigado = false -- comeca DESLIGADO, liga no botao
