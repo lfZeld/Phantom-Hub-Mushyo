@@ -10558,7 +10558,7 @@ local VENDEDOR_POS = Vector3.new(5237, 192, -101) -- v46 (Testes): ponto exato d
 local GELADEIRA_POS = Vector3.new(5323, 253, -324) -- v87 (Testes): ponto exato do root p/ pegar ovo/milho (dado pelo usuario)
 local PRATELEIRA_POS = Vector3.new(5329, 253, -326) -- v87 (Testes): ponto exato do root em frente a popcorn (dado pelo usuario)
 local MILHO_POS = Vector3.new(5324, 253, -322) -- v92 (Testes): TP inicial do farm pipoca p/ pegar o milho (dado pelo usuario)
-local BOLO_POS = Vector3.new(5328, 253, -320) -- v104 (Testes): ponto parado do farm bolo entre mesa/geladeira/prateleira (dado pelo usuario)
+local BOLO_POS = Vector3.new(5328, 253, -321) -- v119 (Testes): ponto EXATO/fixo do farm bolo (dado pelo usuario)
 local LIXO_POS = Vector3.new(5340, 253, -311) -- v98 (Testes): TP do lixo p/ comida queimada (dado pelo usuario)
 
 local farmOn = false
@@ -11291,6 +11291,20 @@ local function cicloBolo()
 	local charP = player.Character -- v116: TP 1x ao voltar pro ponto; parado nao repete todo ciclo
 	local rootP = charP and charP:FindFirstChild("HumanoidRootPart")
 	if rootP and Vector3.new(rootP.Position.X - BOLO_POS.X, 0, rootP.Position.Z - BOLO_POS.Z).Magnitude > 2 then irParaPonto(BOLO_POS, mixTable:GetPivot().Position) end -- v116: so TP se estiver longe do ponto parado
+	if mixTable:GetAttribute("CanBeCollected") then -- v118/v119: bolo pronto -> coleta PRIMEIRO, com scan ate o bolo vir pra mao
+		setFarmStatus("Coletando bolo...")
+		local tCol = os.clock()
+		while farmBoloOn and not temPratoNaMao() and os.clock() - tCol < 12 do -- v119: redispara coletar ate pegar (nao segue pra ingrediente sem o bolo)
+			BlinkRemote:FireServer(buffer.fromstring(string.char(31, 131)), {mixTable}) -- v119: coletar (usuario)
+			task.wait(1)
+		end
+		if not farmBoloOn then return false end
+		if not temPratoNaMao() then setFarmStatus("Bolo nao veio pra mao (tenta de novo)..."); return true end -- v119: mantem etapas; proximo ciclo coleta de novo
+		boloProcessando = false
+		venderOvo("bolo") -- v119: vendedor ate vender e voltar
+		for k in pairs(boloFeitos) do boloFeitos[k] = nil end -- v119: recomeca do ovo
+		return true
+	end
 	local function pegarAtePegar(inst, nome) -- v104: scan ate pegar de verdade (companion do farm pipoca)
 		local t0 = os.clock()
 		while farmBoloOn and os.clock() - t0 < 12 do
@@ -11320,7 +11334,9 @@ local function cicloBolo()
 		{nome = "Chocolate", rotulo = "chocolate", colocar = 126, buscar = function() return intoFridgeB:FindFirstChild("Chocolate") end},
 	}
 	local dispIng = mixTable:FindFirstChild("DisplayedIngredients", true) or mixTable -- v117: ressincroniza pelas pecas exibidas na mesa (flags nao dessincronizam da mesa real)
-	for _, ing in ipairs(ingredientesBolo) do boloFeitos[ing.nome] = dispIng:FindFirstChild(ing.nome) ~= nil or dispIng:FindFirstChild(ing.nome, true) ~= nil end -- v117: so conta como colocado o que esta exibido
+	if not (mixTable:GetAttribute("Processing") or mixTable:GetAttribute("Busy") or mixTable:GetAttribute("CanBeCollected")) then -- v118: processando/pronto NAO ressincroniza (ingredientes somem da mesa ao virar bolo)
+		for _, ing in ipairs(ingredientesBolo) do boloFeitos[ing.nome] = dispIng:FindFirstChild(ing.nome) ~= nil or dispIng:FindFirstChild(ing.nome, true) ~= nil end -- v117/v118: so conta como colocado o que esta exibido
+	end
 	for _, ing in ipairs(ingredientesBolo) do
 		if not boloFeitos[ing.nome] then
 			if not farmBoloOn then return false end
@@ -11354,15 +11370,7 @@ local function cicloBolo()
 		boloProcessandoDesde = os.clock()
 		return true
 	end
-	if mixTable:GetAttribute("CanBeCollected") then -- v107: bolo e na mesa, sem fogao nao queima; pronto -> coleta e vende
-		setFarmStatus("Coletando bolo...")
-		BlinkRemote:FireServer(buffer.fromstring(string.char(31, 131)), {mixTable}) -- v106: coletar (usuario)
-		task.wait(0.6)
-		boloProcessando = false
-		venderOvo("bolo") -- v107: vendedor ate vender e voltar
-		for k in pairs(boloFeitos) do boloFeitos[k] = nil end -- v107: recomeca do ovo
-		return true
-	end
+	-- v118: coleta do bolo pronto fica no topo do ciclo (antes dos ingredientes)
 	if os.clock() - boloProcessandoDesde > 12 then boloProcessando = false end -- v116: travou (Busy preso/processo nao andou) -> redispara no proximo ciclo; antes este reset nunca era alcancado
 	if mixTable:GetAttribute("Processing") or mixTable:GetAttribute("Busy") then
 		setFarmStatus("Misturando bolo...")
