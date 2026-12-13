@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v100)
+-- PHANTOM HUB V1.0 (Testes v101)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v100",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v101",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -10647,6 +10647,20 @@ local function equiparPrato()
 	end
 end
 
+local function temBurnedDishNaMao() -- v101 (Testes): Burned Dish na mao/mochila AGORA (sem espera)
+	local char = player.Character
+	local bp = player:FindFirstChildOfClass("Backpack")
+	for _, lugar in ipairs({char, bp}) do
+		if lugar then
+			if lugar:FindFirstChild("Burned Dish") then return true end
+			for _, obj in ipairs(lugar:GetChildren()) do
+				if obj:IsA("Tool") and obj:GetAttribute("BurnedResult") == true then return true end
+			end
+		end
+	end
+	return false
+end
+
 local function jogarNoLixo() -- v100 (Testes): TP+remote SO com o Burned Dish na mao (print do usuario: Tool "Burned Dish" no character, atributo BurnedResult)
 	local burnedDish = nil
 	local tScan = os.clock()
@@ -10765,6 +10779,7 @@ local function cicloFarm()
 		setFarmStatus("Aguardando cozinha (geladeira/panela)...")
 		return true
 	end
+	if temBurnedDishNaMao() then jogarNoLixo() end -- v101: ativou segurando Burned Dish -> lixo primeiro, depois retoma o farm
 	if pan:GetAttribute("CanBeCollected") then
 		local queimouTopo = pan:GetAttribute("BurnedResult") == true -- v98: queimou?
 		irParaFogao(pan)
@@ -11041,6 +11056,7 @@ local function cicloPipoca() -- v86 (Testes): sequencia estrita 1 evento por vez
 		setFarmStatus("Aguardando panela media...")
 		return true
 	end
+	if temBurnedDishNaMao() then jogarNoLixo() end -- v101: ativou segurando Burned Dish -> lixo primeiro, depois retoma o farm
 	if medPan:GetAttribute("CanBeCollected") then
 		local queimouMedTopo = medPan:GetAttribute("BurnedResult") == true -- v98: queimou?
 		irParaFogao(medPan)
