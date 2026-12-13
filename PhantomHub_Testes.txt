@@ -7931,6 +7931,28 @@ if antigoMarker then antigoMarker:Destroy() end
 local markerPart = criarDisco("LandingMarker", Color3.fromRGB(0, 255, 140), 1, HOLE_RADIUS * 2)
 markerPart.Material = Enum.Material.Neon -- v19 (Testes): cores fortes do marcador
 
+-- v20 (Testes): anel forte na borda do buraco (centro fraco, tipo fill)
+	for i = 1, 24 do
+		local antigoSeg2 = workspace:FindFirstChild("LandingRing_" .. i)
+		if antigoSeg2 then antigoSeg2:Destroy() end
+	end
+	local markerRingSegs = {}
+	for i = 1, 24 do
+		local seg = Instance.new("Part")
+		seg.Name = "LandingRing_" .. i
+		seg.Material = Enum.Material.Neon
+		seg.Color = Color3.fromRGB(0, 255, 120)
+		seg.Transparency = 1
+		seg.Anchored = true
+		seg.CanCollide = false
+		seg.CanTouch = false
+		seg.CanQuery = false
+		seg.CastShadow = false
+		seg.Size = Vector3.new(0.72, 0.2, 0.55)
+		seg.Parent = workspace
+		table.insert(markerRingSegs, seg)
+	end
+
 -- Anel vazado do range (so a borda, nao tampa o chao)
 for i = 1, 32 do
 	local antigoSeg = workspace:FindFirstChild("RangeRing_" .. i)
@@ -8367,6 +8389,7 @@ connect(RunService.RenderStepped, function()
 		if not pincelEscondido then
 			if markerPart then markerPart.Transparency = 1 end
 			for _, seg in ipairs(rangeSegs) do seg.Transparency = 1 end
+			for _, seg in ipairs(markerRingSegs) do seg.Transparency = 1 end
 			pincelEscondido = true
 		end
 		return
@@ -8392,6 +8415,7 @@ connect(RunService.RenderStepped, function()
 	local alvo, char, root = alvoEmMovimento()
 	if not root then
 		if markerPart then markerPart.Transparency = 1 end
+		for _, seg in ipairs(markerRingSegs) do seg.Transparency = 1 end
 		setStatus("Sem alvo se movendo | limite ~" .. string.format("%.1f", distanciaEfetiva()) .. " studs")
 		jaPintou = false
 		predictExtra = 0
@@ -8492,6 +8516,12 @@ connect(RunService.RenderStepped, function()
 		else
 			markerPart.Position = markerPart.Position:Lerp(destinoMarker, 0.35)
 		end
+		-- v20: anel da borda segue o marcador
+		for i, seg in ipairs(markerRingSegs) do
+			local ang = 2 * math.pi * (i - 1) / 24
+			local posSeg = markerPart.Position + Vector3.new(math.cos(ang) * HOLE_RADIUS, 0, math.sin(ang) * HOLE_RADIUS)
+			seg.CFrame = CFrame.new(posSeg) * CFrame.Angles(0, -(ang + math.pi / 2), 0)
+		end
 		local precisaChecar = autoLigado and (os.clock() - ultimoFitCheck >= 0.08 or not ultimoFitPos or (pontoMostrar - ultimoFitPos).Magnitude > 1)
 		if precisaChecar then
 			local novaFit = cabeBuraco(char, pontoMostrar, pontoNormal, pontoInst, root.Position.Y - alturaRoot, noAr and "pulo" or "andar")
@@ -8511,17 +8541,21 @@ connect(RunService.RenderStepped, function()
 			ultimoFitPos = pontoMostrar
 			ultimoFitCheck = os.clock()
 		end
-		-- cores v19 (Testes): vermelho forte perto de mim; verde/amarelo vivos, sem transparencia fraca
+		-- cores v20 (Testes): centro fraco (fill transparente) + anel forte na borda; vermelho perto de mim
 		local pertoDeMim = meuRoot and (pontoMostrar - meuRoot.Position).Magnitude < DIST_MIN_VOCE
+		local corEstado, transpCentro, transpAnel
 		if pertoDeMim then
-			markerPart.Color = Color3.fromRGB(255, 30, 30)
-			markerPart.Transparency = (mostrarMarker and autoLigado) and 0.2 or 1
+			corEstado, transpCentro, transpAnel = Color3.fromRGB(255, 30, 30), 0.65, 0.25
 		elseif fitCache then
-			markerPart.Color = Color3.fromRGB(0, 255, 120)
-			markerPart.Transparency = (mostrarMarker and autoLigado) and 0.35 or 1
+			corEstado, transpCentro, transpAnel = Color3.fromRGB(0, 255, 120), 0.75, 0.35
 		else
-			markerPart.Color = Color3.fromRGB(255, 180, 0)
-			markerPart.Transparency = (mostrarMarker and autoLigado) and 0.35 or 1
+			corEstado, transpCentro, transpAnel = Color3.fromRGB(255, 180, 0), 0.75, 0.35
+		end
+		markerPart.Color = corEstado
+		markerPart.Transparency = (mostrarMarker and autoLigado) and transpCentro or 1
+		for _, seg in ipairs(markerRingSegs) do
+			seg.Color = corEstado
+			seg.Transparency = (mostrarMarker and autoLigado) and transpAnel or 1
 		end
 	end
 
@@ -8733,6 +8767,10 @@ env.YangPincelCleanup = function()
 		if seg then seg:Destroy() end
 	end
 	table.clear(rangeSegs)
+	for _, seg in ipairs(markerRingSegs) do
+		if seg then seg:Destroy() end
+	end
+	table.clear(markerRingSegs)
 	if markerPart then markerPart:Destroy() end
 	table.clear(registroMovimento)
 	table.clear(amigoCache)
