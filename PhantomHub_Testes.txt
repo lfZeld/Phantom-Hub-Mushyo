@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v87)
+-- PHANTOM HUB V1.0 (Testes v88)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v87",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v88",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -11054,16 +11054,15 @@ local function cicloPipoca() -- v86 (Testes): sequencia estrita 1 evento por vez
 	end
 	if not caixaNaPanela then
 	-- ingrediente 2: CAIXA DE PIPOCA (prateleira), 1 por vez
-	local ref2 = resolverRefs()
-	local caseInst = ref2 and ref2[5]
+	local _, _, _, _, caseInst = resolverRefs() -- v88: 5o retorno direto (antes indexava o Model da geladeira e dava erro todo ciclo)
 	if not caseInst then
 		setFarmStatus("Aguardando caixa de pipoca na prateleira...")
 		return true
 	end
 	irParaPrateleira(caseInst)
 	task.wait(0.35)
-	local ref3 = resolverRefs()
-	caseInst = (ref3 and ref3[5]) or caseInst
+	local _, _, _, _, caseNovo = resolverRefs() -- v88
+	caseInst = caseNovo or caseInst
 	setFarmStatus("Pegando caixa de pipoca...")
 	BlinkRemote:FireServer(buffer.fromstring("x"), {caseInst}) -- v85: remote do Cobalt do usuario ({120} no GetChildren()[20]) apos o TP
 	local caixaMao = esperarItemMao("Popcorn Case", 2)
