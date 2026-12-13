@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v35)
+-- PHANTOM HUB V1.0 (Testes v36)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v35",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v36",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -330,7 +330,7 @@ connect(UIS.InputEnded,function(input)
  if input==menuDrag then menuDrag=nil end
 end)
 connect(UIS.WindowFocusReleased,function() menuDrag=nil end)
-local sidebar=create("ScrollingFrame",frame,{Position=UDim2.fromOffset(10,52),Size=UDim2.fromOffset(142,254),BackgroundColor3=Color3.fromRGB(22,22,30),BorderSizePixel=0,CanvasSize=UDim2.fromOffset(0,430),ScrollBarThickness=4,ScrollingEnabled=true,ElasticBehavior=Enum.ElasticBehavior.WhenScrollable})
+local sidebar=create("ScrollingFrame",frame,{Position=UDim2.fromOffset(10,52),Size=UDim2.fromOffset(142,254),BackgroundColor3=Color3.fromRGB(22,22,30),BorderSizePixel=0,CanvasSize=UDim2.fromOffset(0,470) -- v36: aba Farm Ovos,ScrollBarThickness=4,ScrollingEnabled=true,ElasticBehavior=Enum.ElasticBehavior.WhenScrollable})
 round(sidebar,8)
 label(sidebar,"GAMES",12,5,120,22,11,muted)
 S.page=create("Frame",frame,{Position=UDim2.fromOffset(162,52),Size=UDim2.fromOffset(318,333),BackgroundTransparency=1})
@@ -1306,6 +1306,12 @@ do
 	poolTabRef.Name="PoolTab"
 	poolTabRef.TextSize=11
 end
+do
+	local farmPageRef=create("Frame",frame,{Name="FarmPage",Position=UDim2.fromOffset(162,52),Size=UDim2.fromOffset(318,254),BackgroundTransparency=1,Visible=false})
+	local farmTabRef=button(sidebar,"🍳 Farm Ovos",7,424,128,32)
+	farmTabRef.Name="FarmTab"
+	farmTabRef.TextSize=11
+end
 local aimTab=button(sidebar,"Aim Lock",7,282,128,34)
 do
 	local escalaOrig = {}
@@ -1323,7 +1329,7 @@ env.PhantomEscalaHub = function()
 	local pageX = sidebarW + 20
 	local pageW = math.max(240, W - pageX - 10)
 	sidebar.Size = UDim2.fromOffset(sidebarW, math.max(120, H - 96))
-	local paginas = { S.page, S.hubPage, S.birdPage, S.snakePage, S.settingsPage, S.aimPage, S.adminPage, frame:FindFirstChild("AutoPincelPage"), frame:FindFirstChild("PoolPage"), frame:FindFirstChild("EasterEggsPage"), frame:FindFirstChild("WelcomePage") }
+	local paginas = { S.page, S.hubPage, S.birdPage, S.snakePage, S.settingsPage, S.aimPage, S.adminPage, frame:FindFirstChild("AutoPincelPage"), frame:FindFirstChild("PoolPage"), frame:FindFirstChild("EasterEggsPage"), frame:FindFirstChild("WelcomePage"), frame:FindFirstChild("FarmPage") }
 	for _, pg in ipairs(paginas) do
 		if pg then
 			if not escalaOrig[pg] then
@@ -1370,6 +1376,8 @@ local function selectTab(which)
     local easterTab=sidebar:FindFirstChild("EasterEggsTab")
     local welcomePage=frame:FindFirstChild("WelcomePage")
     local welcomeTab=sidebar:FindFirstChild("WelcomeTab")
+    local farmPage=frame:FindFirstChild("FarmPage")
+    local farmTab=sidebar:FindFirstChild("FarmTab")
     S.page.Visible=which==1
     S.hubPage.Visible=which==2
     poolPage.Visible=which==3
@@ -1381,6 +1389,7 @@ local function selectTab(which)
     S.adminPage.Visible=which==9
     easterPage.Visible=which==10
     welcomePage.Visible=which==11
+    if farmPage then farmPage.Visible=which==12 end
     activeHeight=(which==3 or which==7 or which==8) and 605 or (which==6 and 652 or (which==2 and 545 or (which==1 and 427 or 390)))
     local vpHub = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
     local ehTouch = UIS.TouchEnabled
@@ -1401,6 +1410,7 @@ local function selectTab(which)
     S.adminTab.BackgroundColor3=(which==9 and Color3.fromRGB(48,35,68) or Color3.fromRGB(30,30,40))
     if easterTab then easterTab.BackgroundColor3=(which==10 and Color3.fromRGB(48,35,68) or Color3.fromRGB(30,30,40)) end
     if welcomeTab then welcomeTab.BackgroundColor3=(which==11 and Color3.fromRGB(48,35,68) or Color3.fromRGB(30,30,40)) end
+    if farmTab then farmTab.BackgroundColor3=(which==12 and Color3.fromRGB(48,35,68) or Color3.fromRGB(30,30,40)) end
     if env.PhantomEscalaHub then env.PhantomEscalaHub() end
     if env.PhantomWelcomeIntro then
         sidebar.Visible = false
@@ -1417,6 +1427,7 @@ connect(aimTab.Activated,function() selectTab(8) end)
 connect(S.adminTab.Activated,function() selectTab(9) end)
 connect(sidebar:FindFirstChild("PoolTab").Activated,function() selectTab(3) end)
 connect(sidebar:FindFirstChild("EasterEggsTab").Activated,function() selectTab(10) end)
+connect(sidebar:FindFirstChild("FarmTab").Activated,function() selectTab(12) end)
 selectTab(1)
 selectTab(11)
 S.gui = gui
@@ -10469,3 +10480,169 @@ local btnApagar = button(S.settingsPage, "Apagar", 239, 338, 71, 32)
 		end
 	end)
 end
+
+
+-- FARM OVOS (aba nova, indice 12) - geladeira -> panela -> coletar (remotes do spy)
+;(function()
+local farmPage = frame:FindFirstChild("FarmPage")
+if not farmPage then return end
+if env.YangFarmCleanup then pcall(env.YangFarmCleanup) end
+
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+local BlinkRemote = game:GetService("ReplicatedStorage"):WaitForChild("BLINK_RELIABLE_REMOTE", 10)
+
+local farmOn = false
+local farmRodando = false
+
+label(farmPage,"Auto Farm - Ovo",8,0,302,25,19,purple).TextXAlignment=Enum.TextXAlignment.Center
+label(farmPage,"Geladeira -> Panela -> Coletar (automatico)",8,27,302,20,11,muted).TextXAlignment=Enum.TextXAlignment.Center
+create("UIGradient", create("Frame", farmPage, {Position = UDim2.fromOffset(48, 52), Size = UDim2.fromOffset(222, 2), BackgroundColor3 = white, BorderSizePixel = 0}), {Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 105, 180)), ColorSequenceKeypoint.new(0.5, purple), ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 200, 255))})})
+local farmToggle = button(farmPage,"FARM OVO: OFF",8,62,302,36)
+farmToggle.BackgroundColor3=Color3.fromRGB(155,45,55)
+create("UIStroke",farmToggle,{Color=purple,Thickness=1})
+local farmStatus = label(farmPage,"Parado",8,110,302,48,12,white)
+farmStatus.TextWrapped = true
+label(farmPage,"O farm da TP curto entre geladeira e panela (prompts por distancia).",8,166,302,36,11,muted).TextXAlignment=Enum.TextXAlignment.Center
+
+local function setFarmStatus(txt)
+	if farmStatus.Text ~= txt then farmStatus.Text = txt end
+end
+
+local function resolverRefs()
+	local map = workspace:FindFirstChild("Map")
+	local house1 = map and map:FindFirstChild("House")
+	local house2 = house1 and house1:FindFirstChild("House")
+	local chicken = house2 and house2:FindFirstChild("Chicken")
+	local fridge = chicken and chicken:FindFirstChild("Refrigerator")
+	local intoFridge = fridge and fridge:FindFirstChild("Into Refrigerator")
+	local mesa = chicken and chicken:FindFirstChild("Chicken Table")
+	local cookware = mesa and mesa:FindFirstChild("Cookware")
+	local pan = cookware and cookware:FindFirstChild("Pan")
+	return fridge, intoFridge, pan
+end
+
+local function irParaEstacao(modelo)
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	if not root or not modelo then return end
+	local piv = modelo:GetPivot().Position
+	local destino = Vector3.new(piv.X, piv.Y + 2, piv.Z + 6)
+	local dxz = Vector3.new(root.Position.X - destino.X, 0, root.Position.Z - destino.Z).Magnitude
+	if dxz > 4 then
+		root.CFrame = CFrame.new(destino, Vector3.new(piv.X, destino.Y, piv.Z))
+	end
+end
+
+local function coletarPanela(pan)
+	BlinkRemote:FireServer(buffer.fromstring(string.char(30, 7)), {pan})
+	task.wait(0.3)
+	BlinkRemote:FireServer(buffer.fromstring(string.char(31, 8)), {pan})
+end
+
+local function cicloFarm()
+	local fridge, intoFridge, pan = resolverRefs()
+	if not pan or not intoFridge then
+		setFarmStatus("Aguardando cozinha (geladeira/panela)...")
+		return true
+	end
+	if pan:GetAttribute("CanBeCollected") then
+		irParaEstacao(pan)
+		task.wait(0.35)
+		setFarmStatus("Coletando ovo pronto...")
+		coletarPanela(pan)
+		task.wait(0.5)
+		return true
+	end
+	if pan:GetAttribute("Busy") or pan:GetAttribute("Processing") then
+		setFarmStatus("Panela ocupada/processando...")
+		return true
+	end
+	local eggInst = intoFridge:FindFirstChild("Egg")
+	if not eggInst then
+		setFarmStatus("Aguardando ovo na geladeira...")
+		return true
+	end
+	irParaEstacao(fridge)
+	task.wait(0.35)
+	setFarmStatus("Pegando ovo na geladeira...")
+	BlinkRemote:FireServer(buffer.fromstring("x"), {eggInst})
+	local t0 = os.clock()
+	local charEgg = nil
+	while farmOn and os.clock() - t0 < 3 do
+		local char = player.Character
+		charEgg = char and char:FindFirstChild("Egg")
+		if charEgg then break end
+		task.wait(0.1)
+	end
+	if not farmOn then return false end
+	if not charEgg then
+		setFarmStatus("Nao pegou o ovo (tenta de novo)...")
+		return true
+	end
+	irParaEstacao(pan)
+	task.wait(0.35)
+	local char2 = player.Character
+	charEgg = (char2 and char2:FindFirstChild("Egg")) or charEgg
+	setFarmStatus("Colocando na panela...")
+	BlinkRemote:FireServer(buffer.fromstring(string.char(28, 5)), {pan, charEgg})
+	task.wait(0.4)
+	if not farmOn then return false end
+	setFarmStatus("Ligando processamento...")
+	BlinkRemote:FireServer(buffer.fromstring(string.char(29, 6)), {pan})
+	local t1 = os.clock()
+	local pronto = false
+	local tentouReligar = false
+	while farmOn do
+		if pan:GetAttribute("CanBeCollected") or pan:GetAttribute("BurnedResult") then
+			pronto = true
+			break
+		end
+		if not tentouReligar and not pan:GetAttribute("Processing") and not pan:GetAttribute("Busy") and os.clock() - t1 > 1.5 then
+			tentouReligar = true
+			BlinkRemote:FireServer(buffer.fromstring(string.char(29, 6)), {pan})
+		end
+		setFarmStatus("Fritando...")
+		if os.clock() - t1 > 90 then break end
+		task.wait(0.4)
+	end
+	if not farmOn then return false end
+	if pronto then
+		setFarmStatus("Coletando...")
+		coletarPanela(pan)
+		task.wait(0.5)
+	else
+		setFarmStatus("Cozimento nao concluiu (tenta de novo)...")
+	end
+	return true
+end
+
+local function loopFarm()
+	farmRodando = true
+	while farmOn do
+		local ok, err = pcall(cicloFarm)
+		if not ok then
+			setFarmStatus("Erro no farm (vendo log)...")
+			warn("[FarmOvo]", err)
+		end
+		task.wait(0.5)
+	end
+	farmRodando = false
+end
+
+connect(farmToggle.Activated, function()
+	farmOn = not farmOn
+	farmToggle.Text = farmOn and "FARM OVO: ON" or "FARM OVO: OFF"
+	farmToggle.BackgroundColor3 = farmOn and Color3.fromRGB(35,150,95) or Color3.fromRGB(155,45,55)
+	if farmOn and not farmRodando then
+		task.spawn(loopFarm)
+	elseif not farmOn then
+		setFarmStatus("Parado")
+	end
+end)
+
+env.YangFarmCleanup = function()
+	farmOn = false
+end
+end)()
+
