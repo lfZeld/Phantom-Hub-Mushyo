@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v69)
+-- PHANTOM HUB V1.0 (Testes v70)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v69",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v70",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -10738,15 +10738,15 @@ local function cicloFarm()
 		local pg = player:FindFirstChild("PlayerGui")
 		if not pg then return false end
 		for _, dd in ipairs(pg:GetDescendants()) do
-			if dd:IsA("TextLabel") and dd.Text == "Geladeira" and guiVisivelNaTela(dd) then return true end
+			if dd:IsA("TextLabel") and guiVisivelNaTela(dd) and string.find(dd.Text or "", "Geladeira", 1, true) then return true end -- v70: titulo tem emoji/texto junto, so contem casa
 		end
 		return false
 	end
 	local tAbertura = os.clock()
 	local ultimaTentativaAbertura = 0
-	while farmOn and os.clock() - tAbertura < 4 do
+	while farmOn and os.clock() - tAbertura < 6 do -- v70: mais tempo p/ abrir sem redisparar o Door em cima da abertura
 		if geladeiraVisivel() then break end
-		if os.clock() - ultimaTentativaAbertura >= 1 then
+		if os.clock() - ultimaTentativaAbertura >= 2 then -- v70: redisparo do Door so apos 2s (era 1s e alternava abre/fecha)
 			ultimaTentativaAbertura = os.clock()
 			if evRemote then pcall(function() evRemote:FireServer("Door", "RefrigeratorDoor", "Open") end) end
 		end
