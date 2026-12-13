@@ -14,6 +14,7 @@ local green = S.green
 local red = S.red
 local muted = S.muted
 local TweenService = S.TweenService
+local player = S.player
 -- POOL TRAJECTORY (aba nova, indice 9) - guia real do jogo estendido, so na mira
 ;(function()
 -- Pool Trajectory v2 (do zero, so objetos identificados no Dex/dump)
