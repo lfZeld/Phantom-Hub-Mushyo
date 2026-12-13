@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v58)
+-- PHANTOM HUB V1.0 (Testes v59)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v58",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v59",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -10664,11 +10664,15 @@ local function venderOvo()
 end
 
 local function coletarPanela(pan)
-	-- v45: 24,32 = desligar (capturado no momento em que o botao Desligar aparece); depois 30,7 e 31,8 coletar
+	-- v59 (Testes): desliga por remote SEM abrir menu; coleta quando CanBeCollected
 	BlinkRemote:FireServer(buffer.fromstring(string.char(24, 32)), {pan})
 	task.wait(0.15)
 	BlinkRemote:FireServer(buffer.fromstring(string.char(30, 7)), {pan})
-	task.wait(0.25)
+	local tCab = os.clock()
+	while farmOn and os.clock() - tCab < 3 do
+		if pan:GetAttribute("CanBeCollected") then break end
+		task.wait(0.1)
+	end
 	BlinkRemote:FireServer(buffer.fromstring(string.char(31, 8)), {pan})
 end
 
@@ -10747,35 +10751,7 @@ local function cicloFarm()
 	setFarmStatus("Ligando processamento...")
 	BlinkRemote:FireServer(buffer.fromstring(string.char(29, 6)), {pan})
 	-- v47: abre o painel Utensilios p/ ler o status "Pronto para desligar" no momento exato
-	local prontoLabel = acharLabelStatusUtensilios()
-	local function acharPromptUtensilios() -- v48: prompt certo pelos textos (nao o primeiro)
-		local cookwareObj = pan.Parent
-		local primeiroPrompt = nil
-		if cookwareObj then
-			for _, dd in ipairs(cookwareObj:GetDescendants()) do
-				if dd:IsA("ProximityPrompt") then
-					if not primeiroPrompt then primeiroPrompt = dd end
-					local txtP = string.lower((dd.ActionText or "") .. " " .. (dd.ObjectText or ""))
-					if string.find(txtP, "utensilios", 1, true) or string.find(txtP, "cozinha", 1, true) then return dd end
-				end
-			end
-		end
-		return primeiroPrompt
-	end
-	local function abrirUtensilios()
-		local p = acharPromptUtensilios()
-		if not p then return nil end
-		if type(fireproximityprompt) == "function" then
-			pcall(fireproximityprompt, p)
-		else
-			pcall(function() p:InputHoldBegin(); task.wait(0.2); p:InputHoldEnd() end)
-		end
-		task.wait(0.8)
-		return acharLabelStatusUtensilios()
-	end
-	if not prontoLabel then
-		prontoLabel = abrirUtensilios()
-	end
+	local prontoLabel = acharLabelStatusUtensilios() -- v59 (Testes): so le se o menu ja estiver aberto; nao abre menu de proposito (desligar por remote)
 	local t1 = os.clock()
 	local pronto = false
 	local tentouReligar = false
@@ -10791,14 +10767,10 @@ local function cicloFarm()
 			pronto = true -- v47: botao Desligar apareceu -> desligar agora, antes de queimar
 			break
 		end
-		if prontoLabel and not guiVisivelNaTela(prontoLabel) and os.clock() - ultimaReabertura > ((os.clock() - t1 > 20) and 0.8 or 2) then -- v58: painel fechou sozinho -> reabre
-			ultimaReabertura = os.clock()
-			prontoLabel = acharLabelStatusUtensilios() or abrirUtensilios() -- v58: menu aberto na mao so recacheia; escondido abre pelo prompt
+		if prontoLabel and not guiVisivelNaTela(prontoLabel) then -- v59: menu fechou -> so recacheia se reabriu manual; deteccao segue por atributo/tempo
+			prontoLabel = acharLabelStatusUtensilios()
 		end
-		if not prontoLabel and not tentouReabrir and os.clock() - t1 > 2 then -- v48: menu nao abriu na primeira, tenta de novo
-			tentouReabrir = true
-			prontoLabel = abrirUtensilios()
-		end
+		-- v59: sem reabrir menu por prompt (desligar por remote no tempo/atributo certo)
 		if pan:GetAttribute("Processing") then
 			viuProcessing = true
 		elseif viuProcessing then -- v44: Processing caiu = pronto (independente do Busy)
