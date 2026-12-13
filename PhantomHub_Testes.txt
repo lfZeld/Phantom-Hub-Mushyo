@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v115)
+-- PHANTOM HUB V1.0 (Testes v116)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v115",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v116",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -11288,7 +11288,9 @@ local function cicloBolo()
 	end
 	if temBurnedDishNaMao() then jogarNoLixo() end -- v104: mesmo padrao dos outros farms
 	if temPratoNaMao() then venderOvo("bolo"); for k in pairs(boloFeitos) do boloFeitos[k] = nil end end -- v104/v105: comecou segurando prato -> vende primeiro e reseta as etapas
-	irParaPonto(BOLO_POS, mixTable:GetPivot().Position) -- v104: TP parado entre mesa/geladeira/prateleira; items pegos daqui mesmo
+	local charP = player.Character -- v116: TP 1x ao voltar pro ponto; parado nao repete todo ciclo
+	local rootP = charP and charP:FindFirstChild("HumanoidRootPart")
+	if rootP and Vector3.new(rootP.Position.X - BOLO_POS.X, 0, rootP.Position.Z - BOLO_POS.Z).Magnitude > 2 then irParaPonto(BOLO_POS, mixTable:GetPivot().Position) end -- v116: so TP se estiver longe do ponto parado
 	local function pegarAtePegar(inst, nome) -- v104: scan ate pegar de verdade (companion do farm pipoca)
 		local t0 = os.clock()
 		while farmBoloOn and os.clock() - t0 < 12 do
@@ -11344,7 +11346,7 @@ local function cicloBolo()
 	if not boloProcessando then -- v106: dispara os 2 remotes de processar, na ordem capturada
 		setFarmStatus("Processando bolo...")
 		BlinkRemote:FireServer(buffer.fromstring(string.char(29, 130)), {mixTable}) -- v106: log 1 do processar (usuario)
-		task.wait(0.3)
+		task.wait(0.8) -- v116: gap maior entre os 2 logs (abrir -> confirmar processar)
 		BlinkRemote:FireServer(buffer.fromstring(string.char(35)), {mixTable}) -- v106: log 2 do processar (usuario)
 		boloProcessando = true
 		boloProcessandoDesde = os.clock()
@@ -11359,11 +11361,11 @@ local function cicloBolo()
 		for k in pairs(boloFeitos) do boloFeitos[k] = nil end -- v107: recomeca do ovo
 		return true
 	end
+	if os.clock() - boloProcessandoDesde > 12 then boloProcessando = false end -- v116: travou (Busy preso/processo nao andou) -> redispara no proximo ciclo; antes este reset nunca era alcancado
 	if mixTable:GetAttribute("Processing") or mixTable:GetAttribute("Busy") then
 		setFarmStatus("Misturando bolo...")
 		return true
 	end
-	if os.clock() - boloProcessandoDesde > 6 then boloProcessando = false end -- v106: nao ligou -> redispara o processar no proximo ciclo
 	setFarmStatus("Bolo montado - aguardando processar...")
 	return true
 end
