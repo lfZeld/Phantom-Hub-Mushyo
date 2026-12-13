@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v122)
+-- PHANTOM HUB V1.0 (Testes v123)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v122",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v123",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -11331,16 +11331,16 @@ local function cicloBolo()
 		end
 		return t
 	end
-	local function pegarAtePegar(inst, nome) -- v104/v122: scan ate pegar de verdade (aceita clone nil novo na mao)
+	local function pegarAtePegar(inst, nome) -- v104/v122/v123: scan paciente ate pegar (ping alto atrasa a replicacao do item)
 		local t0 = os.clock()
-		while farmBoloOn and os.clock() - t0 < 12 do
+		while farmBoloOn and os.clock() - t0 < 24 do -- v123: orcamento maior sob ping oscilante
 			if inst then
 				local paiAntes = inst.Parent
 				local antesNil = idsNil(nome) -- v122: foto antes do disparo p/ achar clone novo depois
 				BlinkRemote:FireServer(buffer.fromstring("x"), {inst}) -- v104: remote {120} de pegar (usuario)
 				local tW = os.clock()
 				local nW = 0
-				while farmBoloOn and os.clock() - tW < 1.2 do
+				while farmBoloOn and os.clock() - tW < 3 do -- v123: janela maior por tentativa (replicacao atrasada no lag)
 					nW = nW + 1
 					local charB = player.Character
 					local bpB = player:FindFirstChildOfClass("Backpack")
@@ -11353,7 +11353,7 @@ local function cicloBolo()
 					task.wait(0.1)
 				end
 			end
-			if farmBoloOn then task.wait(0.5) end
+			if farmBoloOn then task.wait(1) end -- v123: espacamento maior entre disparos (nao enfileira remote no ping alto)
 		end
 		return nil
 	end
