@@ -2963,7 +2963,7 @@ local UPPER_CLEARANCE = 2100
 local UPPER_PENALTY = 3
 
 local MIN_FLAP_INTERVAL = 3
-local FLAP_PENALTY = 6
+local FLAP_PENALTY = 2 -- tuning v2: penalidade 6 segurava flap demais (morreu caindo aos 14)
 
 local SEARCH_INTERVAL = 1
 
