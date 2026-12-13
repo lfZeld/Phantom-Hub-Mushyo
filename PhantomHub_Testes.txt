@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v31)
+-- PHANTOM HUB V1.0 (Testes v32)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v31",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v32",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -6268,6 +6268,7 @@ end)
 --========================================================--
 
 local lastUltState = false
+local CAMERA_OFFSET_AIM = Vector3.new(0, 4, 0) -- v32 FPS: sem alloc por frame
 
 connect(RunService.RenderStepped,function()
     -- Low Health Safe
@@ -6298,7 +6299,7 @@ connect(RunService.RenderStepped,function()
                 r.Character.Humanoid.WalkSpeed = y
             end
 
-            r.Character.Humanoid.CameraOffset = Vector3.new(0, 4, 0)
+            if r.Character.Humanoid.CameraOffset ~= CAMERA_OFFSET_AIM then r.Character.Humanoid.CameraOffset = CAMERA_OFFSET_AIM end
         end
 
         local targetModel = v
@@ -7542,6 +7543,11 @@ local alvoCachePincel = nil -- v31: alvo reusado entre scans
 local ultimoCentroAnel = nil -- v31: anel so reposiciona se o centro moveu
 local ultimoRangeAnel = 0
 local ultimaPosAnelMarcador = nil -- v31: anel do marcador idem
+local ultimoGpTempo = -999 -- v32 (Testes): cache do chao do anel do range (FPS)
+local ultimoGpCell = nil
+local ultimoGpY = 0
+local ultimoVisivelAnel = nil -- v32: so repinta anel quando a visibilidade muda
+local ultimaCorMarcador = nil -- v32: so repinta marcador quando o estado muda
 local ultimoAlvoNome = ""
 local tempoArInicio = nil
 local VELOCIDADE_MIN_BURACO = 8 -- v12 (Testes): velocidade especifica p/ buraco andando (nem devagar, nem tap)
@@ -8041,6 +8047,7 @@ local function setAutoBrush(estado)
 		for _, seg in ipairs(rangeSegs) do seg.Transparency = 1 end
 		if markerPart then markerPart.Transparency = 1 end
 		for _, seg in ipairs(markerRingSegs) do seg.Transparency = 1 end -- v24: anel nao fica pra tras ao desligar
+		ultimaCorMarcador = nil -- v32: forca repintar ao religar
 		pincelEscondido = true
 	end
 end
@@ -8406,31 +8413,40 @@ connect(RunService.RenderStepped, function()
 			if markerPart then markerPart.Transparency = 1 end
 			for _, seg in ipairs(rangeSegs) do seg.Transparency = 1 end
 			for _, seg in ipairs(markerRingSegs) do seg.Transparency = 1 end
+			ultimaCorMarcador = nil -- v32: forca repintar ao religar
 			pincelEscondido = true
 		end
 		return
 	end
 	if meuRoot and #rangeSegs > 0 then
-		local gp = getGroundAt(meuChar, meuRoot.Position)
-		local centro = Vector3.new(meuRoot.Position.X, gp.Y + 0.2, meuRoot.Position.Z)
-		local moverAnel = not ultimoCentroAnel or (centro - ultimoCentroAnel).Magnitude > 0.25 or rangeValue ~= ultimoRangeAnel -- v31: parado nao reposiciona todo frame
+		local chaveCell = math.floor(meuRoot.Position.X) .. "," .. math.floor(meuRoot.Position.Z)
+		if chaveCell ~= ultimoGpCell or os.clock() - ultimoGpTempo >= 0.5 then -- v32: chao do anel em cache por celula (era raycast todo frame)
+			local gp = getGroundAt(meuChar, meuRoot.Position)
+			ultimoGpCell = chaveCell
+			ultimoGpY = gp.Y
+			ultimoGpTempo = os.clock()
+		end
+		local centro = Vector3.new(meuRoot.Position.X, ultimoGpY + 0.2, meuRoot.Position.Z)
+		local visivelAnel = mostrarRange and autoLigado -- v32
+		local moverAnel = not ultimoCentroAnel or visivelAnel ~= ultimoVisivelAnel or (centro - ultimoCentroAnel).Magnitude > 0.25 or rangeValue ~= ultimoRangeAnel -- v32: visibilidade mudou tambem reposiciona/repinta
 		for i, seg in ipairs(rangeSegs) do
 			local a = 2 * math.pi * (i - 1) / 32
 			local posSeg = centro + Vector3.new(math.cos(a) * rangeValue, 0, math.sin(a) * rangeValue)
 			if moverAnel then seg.CFrame = CFrame.new(posSeg) * CFrame.Angles(0, -(a + math.pi / 2), 0) end
-			seg.Transparency = (mostrarRange and autoLigado) and 0.25 or 1
+			if moverAnel then seg.Transparency = visivelAnel and 0.25 or 1 end
 		end
 		local centroTopo = centro + Vector3.new(0, heightValue, 0)
 		for i, seg in ipairs(topSegs) do
 			local a = 2 * math.pi * (i - 1) / 32
 			local posSeg = centroTopo + Vector3.new(math.cos(a) * rangeValue, 0, math.sin(a) * rangeValue)
 			if moverAnel then seg.CFrame = CFrame.new(posSeg) * CFrame.Angles(0, -(a + math.pi / 2), 0) end
-			seg.Transparency = 1 -- v26: quadrado de altura substitui o circulo do topo
+			if moverAnel then seg.Transparency = 1 end -- v26: quadrado de altura substitui o circulo do topo; v32 so quando mover
 		end
 		-- v28: quadrado removido (invisivel); altura fixa em 4 aplicada no gate
 		if moverAnel then
 			ultimoCentroAnel = centro
 			ultimoRangeAnel = rangeValue
+			ultimoVisivelAnel = visivelAnel
 		end
 	end
 
@@ -8447,6 +8463,7 @@ connect(RunService.RenderStepped, function()
 	if not root then
 		if markerPart then markerPart.Transparency = 1 end
 		for _, seg in ipairs(markerRingSegs) do seg.Transparency = 1 end
+		ultimaCorMarcador = nil -- v32: forca repintar ao voltar alvo
 		setStatus("Sem alvo se movendo | limite ~" .. string.format("%.1f", distanciaEfetiva()) .. " studs")
 		jaPintou = false
 		predictExtra = 0
@@ -8556,7 +8573,7 @@ connect(RunService.RenderStepped, function()
 				seg.CFrame = CFrame.new(posSeg) * CFrame.Angles(0, -(ang + math.pi / 2), 0)
 			end
 		end
-		local precisaChecar = autoLigado and (os.clock() - ultimoFitCheck >= 0.08 or not ultimoFitPos or (pontoMostrar - ultimoFitPos).Magnitude > 1)
+		local precisaChecar = autoLigado and (os.clock() - ultimoFitCheck >= 0.12 or not ultimoFitPos or (pontoMostrar - ultimoFitPos).Magnitude > 1)
 		if precisaChecar then
 			local novaFit = cabeBuraco(char, pontoMostrar, pontoNormal, pontoInst, root.Position.Y - alturaRoot, noAr and "pulo" or "andar")
 			-- v10 histerese: verde entra na hora; amarelo so apos 3 checagens (nao pisca na borda)
@@ -8585,11 +8602,16 @@ connect(RunService.RenderStepped, function()
 		else
 			corEstado, transpCentro, transpAnel = Color3.fromRGB(255, 180, 0), 0.82, 0.35
 		end
-		markerPart.Color = corEstado
-		markerPart.Transparency = (mostrarMarker and autoLigado) and transpCentro or 1
-		for _, seg in ipairs(markerRingSegs) do
-			seg.Color = corEstado
-			seg.Transparency = (mostrarMarker and autoLigado) and transpAnel or 1
+		local visivelMarcador = mostrarMarker and autoLigado -- v32
+		local chaveVisivel = (pertoDeMim and "R" or (fitCache and "G" or "Y")) .. (visivelMarcador and "1" or "0")
+		if chaveVisivel ~= ultimaCorMarcador then -- v32: so repinta quando o estado muda (FPS)
+			ultimaCorMarcador = chaveVisivel
+			markerPart.Color = corEstado
+			markerPart.Transparency = visivelMarcador and transpCentro or 1
+			for _, seg in ipairs(markerRingSegs) do
+				seg.Color = corEstado
+				seg.Transparency = visivelMarcador and transpAnel or 1
+			end
 		end
 	end
 
