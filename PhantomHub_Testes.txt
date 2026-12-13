@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v89)
+-- PHANTOM HUB V1.0 (Testes v90)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v89",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v90",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -10977,20 +10977,6 @@ local function instanciaColocavel(nome, original) -- v86: a propria instancia pe
 end
 
 
-local function andarAte(pos) -- v84 (Testes): anda ate o ponto (sem TP), igual manual
-	local char = player.Character
-	local root = char and char:FindFirstChild("HumanoidRootPart")
-	local hum = char and char:FindFirstChildOfClass("Humanoid")
-	if not root or not hum or not pos then return end
-	local distXZ = function() return Vector3.new(root.Position.X - pos.X, 0, root.Position.Z - pos.Z).Magnitude end
-	if distXZ() < 2 then return end
-	hum:MoveTo(pos)
-	local tA = os.clock()
-	while farmPipocaOn and os.clock() - tA < 8 do
-		if distXZ() < 2.5 then break end
-		task.wait(0.1)
-	end
-end
 
 local function irParaPrateleira(caseInst) -- v87: TP exato ate a popcorn (ponto ditado pelo usuario); depois o remote pega
 	local char = player.Character
@@ -11034,7 +11020,7 @@ local function cicloPipoca() -- v86 (Testes): sequencia estrita 1 evento por vez
 		setFarmStatus("Aguardando milho na geladeira...")
 		return true
 	end
-	andarAte(GELADEIRA_POS) -- v87: anda ate a geladeira (sem TP ate aqui)
+	irParaPonto(GELADEIRA_POS, fridge and fridge:GetPivot().Position) -- v90: TP ate a geladeira (pedido do usuario: TP em todos os pontos)
 	cornInst = intoFridge:FindFirstChild("Corn") or cornInst -- v87: fresco, SEM abrir a geladeira
 	setFarmStatus("Pegando milho na geladeira...")
 	BlinkRemote:FireServer(buffer.fromstring("x"), {cornInst}) -- v87: remote do milho sem abrir (pedido do usuario)
