@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v114)
+-- PHANTOM HUB V1.0 (Testes v115)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v114",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v115",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -10505,7 +10505,7 @@ local btnApagar = button(S.settingsPage, "Apagar", 239, 368, 71, 32) -- v113
 		print("[CFG] Auto Load setado: " .. nome)
 	end)
 
-	refreshAutoSafe = criarSwitchCfg("Auto Save", 568, false -- v113, function(state)
+	refreshAutoSafe = criarSwitchCfg("Auto Save", 568, false, function(state) -- v115: corrigido (comentario do v113 quebrava a chamada)
 		cfgState.AutoSafe = state
 		refreshCfgButtons()
 		salvarFlags()
