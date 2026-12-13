@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v39)
+-- PHANTOM HUB V1.0 (Testes v40)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v39",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v40",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -1202,7 +1202,7 @@ connect(RunService.Heartbeat,function()
     end)
     if not okG and os.clock() - ultimoErroGrab > 5 then
         ultimoErroGrab = os.clock()
-        print("[Grab] erro loop: " .. tostring(errG))
+        warn("[Grab] erro loop: " .. tostring(errG))
     end
 end)
 
@@ -1314,10 +1314,13 @@ do
 	poolTabRef.TextSize=11
 end
 do
-	local farmPageRef=create("Frame",frame,{Name="FarmPage",Position=UDim2.fromOffset(162,52),Size=UDim2.fromOffset(318,254),BackgroundTransparency=1,Visible=false})
-	local farmTabRef=button(sidebar,"🍳 Farm Ovos",7,424,128,32)
-	farmTabRef.Name="FarmTab"
-	farmTabRef.TextSize=11
+	local okFarmTab, errFarmTab = pcall(function() -- v40 resiliente: se falhar, o hub carrega o resto e o warn mostra a linha
+		local farmPageRef=create("Frame",frame,{Name="FarmPage",Position=UDim2.fromOffset(162,52),Size=UDim2.fromOffset(318,254),BackgroundTransparency=1,Visible=false})
+		local farmTabRef=button(sidebar,"🍳 Farm Ovos",7,424,128,32)
+		farmTabRef.Name="FarmTab"
+		farmTabRef.TextSize=11
+	end)
+	if not okFarmTab then warn("[FarmOvo] erro criando aba farm: " .. tostring(errFarmTab)) end
 end
 local aimTab=button(sidebar,"Aim Lock",7,282,128,34)
 do
@@ -1434,7 +1437,7 @@ connect(aimTab.Activated,function() selectTab(8) end)
 connect(S.adminTab.Activated,function() selectTab(9) end)
 connect(sidebar:FindFirstChild("PoolTab").Activated,function() selectTab(3) end)
 connect(sidebar:FindFirstChild("EasterEggsTab").Activated,function() selectTab(10) end)
-connect(sidebar:FindFirstChild("FarmTab").Activated,function() selectTab(12) end)
+do local farmTabBtn = sidebar:FindFirstChild("FarmTab"); if farmTabBtn then connect(farmTabBtn.Activated,function() selectTab(12) end) end end -- v40 resiliente
 selectTab(1)
 selectTab(11)
 S.gui = gui
@@ -6551,7 +6554,7 @@ connect(RunService.RenderStepped,function()
     end)
     if not okA and os.clock() - ultimoErroAim > 5 then
         ultimoErroAim = os.clock()
-        print("[Aim] erro loop: " .. tostring(errA))
+        warn("[Aim] erro loop: " .. tostring(errA))
     end
 end)
 env.YangAimCleanup = function()
@@ -7926,7 +7929,7 @@ local function pintarPosicao(pos, normal, rotulo, alvoRoot, modo)
 	if not okP then
 		if os.clock() - ultimoErroPincel > 2 then
 			ultimoErroPincel = os.clock()
-			print("[Pincel] erro pintar: " .. tostring(resP))
+			warn("[Pincel] erro pintar: " .. tostring(resP))
 		end
 		return false
 	end
@@ -8809,7 +8812,7 @@ connect(RunService.RenderStepped, function()
 	end)
 	if not okLoop and os.clock() - ultimoErroPincel > 2 then
 		ultimoErroPincel = os.clock()
-		print("[Pincel] erro loop: " .. tostring(errLoop))
+		warn("[Pincel] erro loop: " .. tostring(errLoop))
 	end
 end)
 
@@ -10508,7 +10511,7 @@ end
 
 -- FARM OVOS (aba nova, indice 12) - geladeira -> panela -> coletar (remotes do spy)
 ;(function()
-print("[FarmOvo] carregando modulo...") -- v37 diag
+warn("[FarmOvo] carregando modulo...") -- v37 diag
 local farmPage = frame:FindFirstChild("FarmPage")
 if not farmPage then return end
 if env.YangFarmCleanup then pcall(env.YangFarmCleanup) end
@@ -10648,7 +10651,7 @@ local function loopFarm()
 		local ok, err = pcall(cicloFarm)
 		if not ok then
 			setFarmStatus("Erro no farm (vendo log)...")
-			print("[FarmOvo] erro ciclo: " .. tostring(err)) -- v37 diag
+			warn("[FarmOvo] erro ciclo: " .. tostring(err)) -- v37 diag
 		end
 		task.wait(0.5)
 	end
@@ -10666,12 +10669,12 @@ connect(farmToggle.Activated, function()
 			setFarmStatus("Parado")
 		end
 	end)
-	if not okT then print("[FarmOvo] erro toggle: " .. tostring(errT)) end
+	if not okT then warn("[FarmOvo] erro toggle: " .. tostring(errT)) end
 end)
 
 env.YangFarmCleanup = function()
 	farmOn = false
 end
-print("[FarmOvo] modulo carregado") -- v37 diag
+warn("[FarmOvo] modulo carregado") -- v37 diag
 end)()
 
