@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v60)
+-- PHANTOM HUB V1.0 (Testes v61)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v60",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v61",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -10767,6 +10767,7 @@ local function cicloFarm()
 		end
 		if prontoLabel and string.find(prontoLabel.Text or "", "Pronto para desligar", 1, true) then
 			pronto = true -- v47: botao Desligar apareceu -> desligar agora, antes de queimar
+			print("[FarmOvo] BOTAO DESLIGAR APARECEU (GUI) apos " .. string.format("%.1f", os.clock() - t1) .. "s") -- v61 log
 			break
 		end
 		if prontoLabel and not guiVisivelNaTela(prontoLabel) then -- v59: menu fechou -> so recacheia se reabriu manual; deteccao segue por atributo/tempo
@@ -10774,9 +10775,14 @@ local function cicloFarm()
 		end
 		-- v59: sem reabrir menu por prompt (desligar por remote no tempo/atributo certo)
 		if pan:GetAttribute("Processing") then
+			if not viuProcessing then print("[FarmOvo] Processing ON apos " .. string.format("%.1f", os.clock() - t1) .. "s") end -- v61 log
 			viuProcessing = true
 		elseif viuProcessing then -- v44: Processing caiu = pronto (independente do Busy)
 			pronto = true -- desligou/pronto: sai pro desligar+coletar agora, antes de queimar
+			break
+		end
+		if viuProcessing and os.clock() - t1 > 26 then -- v61: fallback tempo (video: ligar->pronto ~26s) -> desliga antes de queimar
+			pronto = true
 			break
 		end
 		if not tentouReligar and not viuProcessing and not pan:GetAttribute("Busy") and os.clock() - t1 > 1.5 then
@@ -10789,6 +10795,7 @@ local function cicloFarm()
 	end
 	if not farmOn then return false end
 	if pronto then
+		print("[FarmOvo] PRONTO apos " .. string.format("%.1f", os.clock() - t1) .. "s | CanBeCollected=" .. tostring(pan:GetAttribute("CanBeCollected")) .. " Processing=" .. tostring(pan:GetAttribute("Processing")) .. " Busy=" .. tostring(pan:GetAttribute("Busy")) .. " GUI=" .. tostring(prontoLabel and prontoLabel.Text or "sem-menu")) -- v61 log: qual sinal disparou
 		setFarmStatus("Coletando...")
 		coletarPanela(pan)
 		task.wait(0.5)
