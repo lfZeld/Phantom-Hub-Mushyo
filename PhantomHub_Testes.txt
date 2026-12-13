@@ -7667,6 +7667,11 @@ local function cabeBuraco(char, pos, normal, inst, yRef, modo)
 	return true, "ok"
 end
 
+local function distXZ(a, b)
+	local d = a - b
+	return Vector3.new(d.X, 0, d.Z).Magnitude
+end
+
 -- Procura um ponto proximo ao pretendido onde o buraco pode ser colocado:
 -- testa em volta (frente, atras, lados) ate achar chao valido, longe o
 -- bastante do alvo e dentro do seu alcance. Retorna nil se nao achar.
@@ -7703,11 +7708,6 @@ local function buscarLocalValido(char, root, basePos, dirPref, distMinAlvo, yRef
 		end
 	end
 	return nil
-end
-
-local function distXZ(a, b)
-	local d = a - b
-	return Vector3.new(d.X, 0, d.Z).Magnitude
 end
 
 local function pintarPosicao(pos, normal, rotulo, alvoRoot, modo)
