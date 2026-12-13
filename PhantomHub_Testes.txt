@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v77)
+-- PHANTOM HUB V1.0 (Testes v78)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v77",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v78",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -10701,7 +10701,6 @@ local function acharLabelStatusUtensilios()
 	return achouProcessando
 end
 
-local geladeiraSessaoAberta = false -- v73 (Testes): controla o Door p/ nao alternar abre/fecha
 local function cicloFarm()
 	local fridge, intoFridge, pan = resolverRefs()
 	if not pan or not intoFridge then
@@ -10728,12 +10727,7 @@ local function cicloFarm()
 	end
 	irParaPonto(GELADEIRA_POS, fridge and fridge:GetPivot().Position) -- v48: ponto exato, sem atravessar a parede
 	task.wait(0.35)
-	-- v76 (Testes): abre a geladeira VERIFICANDO a abertura (prompt mais perto, fallback Door); depois clica no Ovo + remote de reforco
-	-- (v75 falhava: pcall do prompt dizia ok mas o servidor ignorava e a geladeira nem abria)
-	local function tentarPegarOvo()
-		local eggFresco = intoFridge:FindFirstChild("Egg") or eggInst -- v76: resolvido com a geladeira aberta
-		BlinkRemote:FireServer(buffer.fromstring("x"), {eggFresco})
-	end
+	-- v78 (Testes): SEM cooldown nenhum - Door/Open + remote de pegar NO MESMO INSTANTE (teste do usuario no Cobalt); clique no Ovo so de fallback
 	local function esperarEgg(seg)
 		local t0 = os.clock()
 		while farmOn and os.clock() - t0 < seg do
@@ -10744,7 +10738,11 @@ local function cicloFarm()
 		end
 		return nil
 	end
-	local function janelaGeladeira() -- v76: so IDENTIFICA a janela aberta (nao digita nada)
+	local function tentarPegarOvo()
+		local eggFresco = intoFridge:FindFirstChild("Egg") or eggInst -- v78: resolvido na hora
+		BlinkRemote:FireServer(buffer.fromstring("x"), {eggFresco})
+	end
+	local function janelaGeladeira() -- v78: so identifica a janela p/ o clique fallback (nao digita nada)
 		local pg = player:FindFirstChild("PlayerGui")
 		if not pg then return nil end
 		local alvo = nil
@@ -10761,55 +10759,17 @@ local function cicloFarm()
 		while raiz.Parent and not raiz.Parent:IsA("ScreenGui") and raiz.Parent ~= pg do raiz = raiz.Parent end
 		return raiz
 	end
-	local janela = janelaGeladeira()
-	if not janela and not geladeiraSessaoAberta then
-		for tentativaAbrir = 1, 2 do -- v76: ate 2 rodadas prompt->verifica->Door->verifica
-			local char = player.Character
-			local root = char and char:FindFirstChild("HumanoidRootPart")
-			local promptGel = nil
-			local menorDist = math.huge
-			for _, dd in ipairs(fridge:GetDescendants()) do
-				if dd:IsA("ProximityPrompt") and dd.Enabled ~= false then
-					local o = dd.Parent
-					while o and not o:IsA("BasePart") and o ~= fridge do o = o.Parent end
-					local posP = (o and o:IsA("BasePart")) and o.Position or (fridge:GetPivot().Position)
-					local distP = root and (root.Position - posP).Magnitude or 0
-					if distP < menorDist then menorDist = distP; promptGel = dd end -- v76: prompt mais perto do personagem
-				end
-			end
-			if promptGel then
-				local okP = false
-				if type(fireproximityprompt) == "function" then okP = pcall(fireproximityprompt, promptGel) end
-				if not okP then pcall(function() promptGel:InputHoldBegin(); task.wait(0.2); promptGel:InputHoldEnd() end) end
-			end
-			local tA = os.clock()
-			while farmOn and not janela and os.clock() - tA < 1.5 do
-				janela = janelaGeladeira()
-				if not janela then task.wait(0.2) end
-			end
-			if janela then break end
-			local evRemote = nil -- v76: prompt nao abriu (verificado) -> fallback Door
-			do
-				local mods = game:GetService("ReplicatedStorage"):FindFirstChild("Modules")
-				local evts = mods and mods:FindFirstChild("Events")
-				evRemote = evts and evts:FindFirstChild("RemoteEvent")
-			end
-			if evRemote then pcall(function() evRemote:FireServer("Door", "RefrigeratorDoor", "Open") end) end
-			tA = os.clock()
-			while farmOn and not janela and os.clock() - tA < 1.5 do
-				janela = janelaGeladeira()
-				if not janela then task.wait(0.2) end
-			end
-			if janela then break end
+	local function clicarOvo() -- v78: fallback - espera a linha, rola e clica so no Ovo (VIM -> firesignal -> mouse)
+		local janela = janelaGeladeira()
+		local tJ = os.clock()
+		while farmOn and not janela and os.clock() - tJ < 2 do
+			janela = janelaGeladeira()
+			if not janela then task.wait(0.2) end
 		end
-	end
-	geladeiraSessaoAberta = janela ~= nil -- v76: flag so fica true com a janela REALMENTE aberta
-	task.wait(1) -- v77: settle maior (GUI/lista terminam de montar antes do clique)
-	local function clicarOvo() -- v77: espera a linha popular, rola, clica (VIM -> firesignal -> mouse) conferindo a mao entre cada um
 		if not janela then return false end
 		local labelOvo = nil
 		local tBusca = os.clock()
-		while farmOn and not labelOvo and os.clock() - tBusca < 2.5 do -- v77: lista pode demorar a popular depois de abrir (v76 buscava 1x so e desistia)
+		while farmOn and not labelOvo and os.clock() - tBusca < 2.5 do
 			for _, dd in ipairs(janela:GetDescendants()) do
 				if (dd:IsA("TextLabel") or dd:IsA("TextButton")) and (dd.Text or ""):match("^%s*Ovo%s*$") then labelOvo = dd; break end
 			end
@@ -10821,7 +10781,7 @@ local function cicloFarm()
 		if scroll then
 			local rel = labelOvo.AbsolutePosition.Y - scroll.AbsolutePosition.Y
 			local novoY = math.max(0, scroll.CanvasPosition.Y + rel - scroll.AbsoluteSize.Y * 0.4)
-			pcall(function() scroll.CanvasPosition = Vector2.new(0, novoY) end) -- v77: rola a lista ate o Ovo
+			pcall(function() scroll.CanvasPosition = Vector2.new(0, novoY) end)
 			task.wait(0.45)
 		end
 		local function ovoNaMao()
@@ -10829,10 +10789,10 @@ local function cicloFarm()
 			return char and char:FindFirstChild("Egg") ~= nil
 		end
 		local function centroOvo()
-			return labelOvo.AbsolutePosition + labelOvo.AbsoluteSize / 2 -- v77: centro recalculado apos o scroll
+			return labelOvo.AbsolutePosition + labelOvo.AbsoluteSize / 2
 		end
 		local centro = centroOvo()
-		pcall(function() -- v77: clique 1 real via VirtualInputManager (o pcall OK nao garante acerto; por isso os proximos passos conferem a mao)
+		pcall(function()
 			local vim = game:GetService("VirtualInputManager")
 			vim:SendMouseButtonEvent(centro.X, centro.Y, 0, true, game, 0)
 			task.wait(0.08)
@@ -10842,7 +10802,7 @@ local function cicloFarm()
 		if ovoNaMao() then return true end
 		local botaoOvo = labelOvo
 		while botaoOvo and not botaoOvo:IsA("GuiButton") and botaoOvo ~= janela do botaoOvo = botaoOvo.Parent end
-		if botaoOvo and botaoOvo:IsA("GuiButton") and type(firesignal) == "function" then -- v77: clique 2 pelo sinal (independe de coordenada/animacao)
+		if botaoOvo and botaoOvo:IsA("GuiButton") and type(firesignal) == "function" then
 			pcall(firesignal, botaoOvo.MouseButton1Click)
 			task.wait(0.6)
 			if ovoNaMao() then return true end
@@ -10850,7 +10810,7 @@ local function cicloFarm()
 			task.wait(0.6)
 			if ovoNaMao() then return true end
 		end
-		if type(mousemoveabs) == "function" then -- v77: clique 3 mouse do executor no centro recalculado
+		if type(mousemoveabs) == "function" then
 			local c2 = centroOvo()
 			pcall(mousemoveabs, c2.X, c2.Y)
 			task.wait(0.15)
@@ -10860,25 +10820,30 @@ local function cicloFarm()
 		end
 		return ovoNaMao()
 	end
+	local evRemote = nil
+	do
+		local mods = game:GetService("ReplicatedStorage"):FindFirstChild("Modules")
+		local evts = mods and mods:FindFirstChild("Events")
+		evRemote = evts and evts:FindFirstChild("RemoteEvent")
+	end
+	if evRemote then pcall(function() evRemote:FireServer("Door", "RefrigeratorDoor", "Open") end) end -- v78: abre a geladeira
+	local eggFresco = intoFridge:FindFirstChild("Egg") or eggInst -- v78: resolve fresco NA MESMA HORA
 	setFarmStatus("Pegando ovo na geladeira...")
-	local charEgg = nil
-	for tentativaTomar = 1, 3 do -- v76: clique no Ovo primeiro; remote direto de reforco se nao vier pra mao
-		if janela then clicarOvo() end
+	BlinkRemote:FireServer(buffer.fromstring("x"), {eggFresco}) -- v78: remote de pegar imediatamente, sem espera nenhuma
+	local charEgg = esperarEgg(1)
+	if not charEgg and farmOn then -- v78: fallback 1 - clique no Ovo
+		clicarOvo()
 		charEgg = esperarEgg(1.5)
-		if not charEgg and farmOn then
-			tentarPegarOvo()
-			charEgg = esperarEgg(1.2)
-		end
-		if charEgg or not farmOn then break end
-		janela = janelaGeladeira() -- v76: relocaliza a janela entre tentativas
+	end
+	if not charEgg and farmOn then -- v78: fallback 2 - remote direto de novo
+		tentarPegarOvo()
+		charEgg = esperarEgg(1.2)
 	end
 	if not farmOn then return false end
 	if not charEgg then
-		geladeiraSessaoAberta = false -- v76: proxima tentativa reabre do zero
 		setFarmStatus("Nao pegou o ovo (tenta de novo)...")
 		return true
 	end
-	geladeiraSessaoAberta = false -- v76: pegou, sessao consumida; proximo ciclo abre de novo
 	irParaFogao(pan)
 	task.wait(0.35)
 	local char2 = player.Character
