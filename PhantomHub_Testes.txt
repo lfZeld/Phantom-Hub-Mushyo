@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v80)
+-- PHANTOM HUB V1.0 (Testes v81)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v80",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v81",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -10526,16 +10526,21 @@ local GELADEIRA_POS = Vector3.new(5325, 253, -322) -- v48 (Testes): ponto exato 
 
 local farmOn = false
 local farmRodando = false
+local farmPipocaOn = false -- v81 (Testes)
+local farmPipocaRodando = false -- v81 (Testes)
 
-label(farmPage,"Auto Farm - Ovo",8,0,302,25,19,purple).TextXAlignment=Enum.TextXAlignment.Center
+label(farmPage,"Auto Farm",8,0,302,25,19,purple).TextXAlignment=Enum.TextXAlignment.Center
 label(farmPage,"Geladeira -> Panela -> Coletar (automatico)",8,27,302,20,11,muted).TextXAlignment=Enum.TextXAlignment.Center
 create("UIGradient", create("Frame", farmPage, {Position = UDim2.fromOffset(48, 52), Size = UDim2.fromOffset(222, 2), BackgroundColor3 = white, BorderSizePixel = 0}), {Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 105, 180)), ColorSequenceKeypoint.new(0.5, purple), ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 200, 255))})})
 local farmToggle = button(farmPage,"FARM OVO: OFF",8,62,302,36)
 farmToggle.BackgroundColor3=Color3.fromRGB(155,45,55)
 create("UIStroke",farmToggle,{Color=purple,Thickness=1})
-local farmStatus = label(farmPage,"Parado",8,110,302,48,12,white)
+local farmPipocaToggle = button(farmPage,"FARM PIPOCA: OFF",8,102,302,36) -- v81 (Testes)
+farmPipocaToggle.BackgroundColor3=Color3.fromRGB(155,45,55)
+create("UIStroke",farmPipocaToggle,{Color=purple,Thickness=1})
+local farmStatus = label(farmPage,"Parado",8,144,302,44,12,white) -- v81: desceu p/ caber o toggle da pipoca
 farmStatus.TextWrapped = true
-label(farmPage,"O farm da TP curto entre geladeira e panela (prompts por distancia).",8,166,302,36,11,muted).TextXAlignment=Enum.TextXAlignment.Center
+label(farmPage,"O farm da TP curto entre geladeira e panela (prompts por distancia).",8,192,302,36,11,muted).TextXAlignment=Enum.TextXAlignment.Center
 
 local function setFarmStatus(txt)
 	if farmStatus.Text ~= txt then farmStatus.Text = txt end
@@ -10551,7 +10556,11 @@ local function resolverRefs()
 	local mesa = chicken and chicken:FindFirstChild("Chicken Table")
 	local cookware = mesa and mesa:FindFirstChild("Cookware")
 	local pan = cookware and cookware:FindFirstChild("Pan")
-	return fridge, intoFridge, pan
+	local medPan = cookware and cookware:FindFirstChild("Med Pan") -- v81 (Testes)
+	local cabine = chicken and chicken:FindFirstChild("Cabine") -- v81: prateleira da caixa de pipoca
+	local interativo = cabine and cabine:FindFirstChild("INTERACTIVE")
+	local popcornCase = interativo and interativo:FindFirstChild("Popcorn Case")
+	return fridge, intoFridge, pan, medPan, popcornCase
 end
 
 local function irParaEstacao(modelo)
@@ -10612,7 +10621,7 @@ local function equiparPrato()
 	if not char then return end
 	local function ehItemPrato(obj)
 		local n = string.lower(obj.Name)
-		return string.find(n, "egg", 1, true) or string.find(n, "ovo", 1, true) or string.find(n, "dish", 1, true) or string.find(n, "prato", 1, true) or string.find(n, "fried", 1, true) or string.find(n, "frito", 1, true)
+		return string.find(n, "egg", 1, true) or string.find(n, "ovo", 1, true) or string.find(n, "dish", 1, true) or string.find(n, "prato", 1, true) or string.find(n, "fried", 1, true) or string.find(n, "frito", 1, true) or string.find(n, "popcorn", 1, true) or string.find(n, "pipoca", 1, true) -- v81: prato de pipoca tambem equipa p/ vender
 	end
 	for _, obj in ipairs(char:GetChildren()) do
 		if obj:IsA("Tool") and ehItemPrato(obj) then return end
@@ -10629,7 +10638,7 @@ local function equiparPrato()
 	end
 end
 
-local function venderOvo()
+local function venderOvo(rotuloItem) -- v81: rotulo p/ status (ovo/pipoca)
 	local npcs = workspace:FindFirstChild("NPCS")
 	local merchant = npcs and npcs:FindFirstChild("Merchant")
 	if not merchant then merchant = workspace:FindFirstChild("Merchant", true) end
@@ -10657,7 +10666,7 @@ local function venderOvo()
 	end
 	task.wait(0.7)
 	-- v47: remote exato do clique em Vender (capturado pelo usuario): buffer 33,2,0,0,0 sem args
-	setFarmStatus("Vendendo ovo...")
+	setFarmStatus("Vendendo " .. (rotuloItem or "ovo") .. "...") -- v81
 	BlinkRemote:FireServer(buffer.fromstring(string.char(33, 2, 0, 0, 0)), {})
 	task.wait(0.8)
 	return true
@@ -10908,6 +10917,171 @@ local function cicloFarm()
 	return true
 end
 
+-- v81 (Testes): FARM PIPOCA - milho (geladeira) + caixa (prateleira) 1 por 1 na Med Pan; remotes capturados pelo usuario
+local function coletarMedPan(medPan)
+	BlinkRemote:FireServer(buffer.fromstring(string.char(30, 33)), {medPan}) -- v81: desligar (capturado)
+	task.wait(0.25)
+	local tCab = os.clock()
+	while farmPipocaOn and os.clock() - tCab < 3 do
+		if medPan:GetAttribute("CanBeCollected") then break end
+		task.wait(0.1)
+	end
+	BlinkRemote:FireServer(buffer.fromstring(string.char(31, 34)), {medPan}) -- v81: coletar (capturado)
+end
+
+local function buscarItemMao(nome) -- v81: item na mao/mochila ou instancia nil (getnilinstances, igual captura do Cobalt)
+	local char = player.Character
+	local item = char and char:FindFirstChild(nome)
+	if item then return item end
+	local bp = player:FindFirstChildOfClass("Backpack")
+	item = bp and bp:FindFirstChild(nome)
+	if item then return item end
+	if type(getnilinstances) == "function" then
+		local okNil, lista = pcall(getnilinstances)
+		if okNil and lista then
+			for _, o in ipairs(lista) do if o.Name == nome then return o end end
+		end
+	end
+	return nil
+end
+
+local function esperarItemMao(nome, seg)
+	local t0 = os.clock()
+	while farmPipocaOn and os.clock() - t0 < seg do
+		local item = buscarItemMao(nome)
+		if item then return item end
+		task.wait(0.1)
+	end
+	return nil
+end
+
+local function abrirGeladeiraIgualOvo() -- v81: Door/Open imediato, sem cooldown (padrao aprovado no farm de ovo)
+	local evRemote = nil
+	do
+		local mods = game:GetService("ReplicatedStorage"):FindFirstChild("Modules")
+		local evts = mods and mods:FindFirstChild("Events")
+		evRemote = evts and evts:FindFirstChild("RemoteEvent")
+	end
+	if evRemote then pcall(function() evRemote:FireServer("Door", "RefrigeratorDoor", "Open") end) end
+end
+
+local function irParaPrateleira(caseInst) -- v81: TP pro lado do personagem em frente a caixa na prateleira
+	if not caseInst then return end
+	local okP, piv = pcall(function() return caseInst:GetPivot().Position end)
+	if not okP or not piv then return end
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	if not root then return end
+	local dir = Vector3.new(root.Position.X - piv.X, 0, root.Position.Z - piv.Z)
+	if dir.Magnitude < 0.1 then dir = Vector3.new(0, 0, 1) end
+	dir = dir.Unit
+	local destino = piv + dir * 4.5 + Vector3.new(0, 2, 0)
+	local dxz = Vector3.new(root.Position.X - destino.X, 0, root.Position.Z - destino.Z).Magnitude
+	if dxz > 2 then root.CFrame = CFrame.new(destino, Vector3.new(piv.X, destino.Y, piv.Z)) end
+end
+
+local function cicloPipoca() -- v81 (Testes)
+	local fridge, intoFridge, pan, medPan = resolverRefs()
+	if not medPan then
+		setFarmStatus("Aguardando panela media...")
+		return true
+	end
+	if medPan:GetAttribute("CanBeCollected") then
+		irParaFogao(medPan)
+		task.wait(0.35)
+		setFarmStatus("Coletando pipoca pronta...")
+		coletarMedPan(medPan)
+		task.wait(0.5)
+		if farmPipocaOn then venderOvo("pipoca") end
+		return true
+	end
+	if medPan:GetAttribute("Processing") then -- v81: Busy sem Processing = ingrediente esperando na panela; continua colocando o proximo
+		setFarmStatus("Panela media processando...")
+		return true
+	end
+	-- ingrediente 1: MILHO (geladeira), 1 por vez
+	local cornInst = intoFridge and intoFridge:FindFirstChild("Corn")
+	if not cornInst then
+		setFarmStatus("Aguardando milho na geladeira...")
+		return true
+	end
+	irParaPonto(GELADEIRA_POS, fridge and fridge:GetPivot().Position)
+	task.wait(0.35)
+	abrirGeladeiraIgualOvo()
+	cornInst = intoFridge:FindFirstChild("Corn") or cornInst -- v81: fresco pos-abertura, mesma hora
+	setFarmStatus("Pegando milho na geladeira...")
+	BlinkRemote:FireServer(buffer.fromstring("x"), {cornInst})
+	local milhoMao = esperarItemMao("Corn", 2)
+	if not farmPipocaOn then return false end
+	if not milhoMao then setFarmStatus("Nao pegou o milho (tenta de novo)..."); return true end
+	irParaFogao(medPan)
+	task.wait(0.35)
+	milhoMao = buscarItemMao("Corn") or milhoMao
+	setFarmStatus("Colocando milho na panela media...")
+	BlinkRemote:FireServer(buffer.fromstring(string.char(28, 31)), {medPan, milhoMao}) -- v81: milho na Med Pan (capturado)
+	task.wait(0.4)
+	if not farmPipocaOn then return false end
+	-- ingrediente 2: CAIXA DE PIPOCA (prateleira), 1 por vez
+	local ref2 = resolverRefs()
+	local caseInst = ref2 and ref2[5]
+	if not caseInst then
+		setFarmStatus("Aguardando caixa de pipoca na prateleira...")
+		return true
+	end
+	irParaPrateleira(caseInst)
+	task.wait(0.35)
+	local ref3 = resolverRefs()
+	caseInst = (ref3 and ref3[5]) or caseInst
+	setFarmStatus("Pegando caixa de pipoca...")
+	BlinkRemote:FireServer(buffer.fromstring("x"), {caseInst}) -- v81: pegar caixa (capturado)
+	local caixaMao = esperarItemMao("Popcorn Case", 2)
+	if not farmPipocaOn then return false end
+	if not caixaMao then setFarmStatus("Nao pegou a caixa (tenta de novo)..."); return true end
+	irParaFogao(medPan)
+	task.wait(0.35)
+	caixaMao = buscarItemMao("Popcorn Case") or caixaMao
+	setFarmStatus("Colocando caixa na panela media...")
+	BlinkRemote:FireServer(buffer.fromstring(string.char(28, 30)), {medPan, caixaMao}) -- v81: caixa na Med Pan (capturado)
+	task.wait(0.4)
+	if not farmPipocaOn then return false end
+	-- processar
+	setFarmStatus("Ligando processamento (pipoca)...")
+	BlinkRemote:FireServer(buffer.fromstring(string.char(29, 32)), {medPan}) -- v81: processar (capturado)
+	local tP = os.clock()
+	local viuProcessing = false
+	local pronto = false
+	while farmPipocaOn do
+		if medPan:GetAttribute("CanBeCollected") or medPan:GetAttribute("BurnedResult") then pronto = true; break end
+		if medPan:GetAttribute("Processing") then viuProcessing = true elseif viuProcessing then pronto = true; break end
+		if viuProcessing and os.clock() - tP > 20 then pronto = true; break end -- v81: fallback de tempo generoso (atributo e o sinal principal)
+		setFarmStatus("Estourando pipoca...")
+		if os.clock() - tP > 90 then break end
+		task.wait(0.1)
+	end
+	if not farmPipocaOn then return false end
+	if pronto then
+		setFarmStatus("Coletando pipoca...")
+		coletarMedPan(medPan)
+		task.wait(0.5)
+		if farmPipocaOn then venderOvo("pipoca") end
+	else
+		setFarmStatus("Pipoca nao concluiu (tenta de novo)...")
+	end
+	return true
+end
+
+local function loopPipoca() -- v81 (Testes)
+	farmPipocaRodando = true
+	while farmPipocaOn do
+		local ok, err = pcall(cicloPipoca)
+		if not ok then
+			setFarmStatus("Erro no farm pipoca (vendo log)...")
+			warn("[FarmPipoca] erro ciclo: " .. tostring(err))
+		end
+		task.wait(0.5)
+	end
+	farmPipocaRodando = false
+end
 local function loopFarm()
 	farmRodando = true
 	while farmOn do
@@ -10926,6 +11100,7 @@ connect(farmToggle.Activated, function()
 		farmOn = not farmOn
 		farmToggle.Text = farmOn and "FARM OVO: ON" or "FARM OVO: OFF"
 		farmToggle.BackgroundColor3 = farmOn and Color3.fromRGB(35,150,95) or Color3.fromRGB(155,45,55)
+		if farmOn then farmPipocaOn = false; farmPipocaToggle.Text = "FARM PIPOCA: OFF"; farmPipocaToggle.BackgroundColor3 = Color3.fromRGB(155,45,55) end -- v81: um farm por vez
 		if farmOn and not farmRodando then
 			task.spawn(loopFarm)
 		elseif not farmOn then
@@ -10936,8 +11111,25 @@ connect(farmToggle.Activated, function()
 	if not okT then warn("[FarmOvo] erro toggle: " .. tostring(errT)) end
 end)
 
+connect(farmPipocaToggle.Activated, function() -- v81 (Testes)
+	local okT, errT = pcall(function()
+		farmPipocaOn = not farmPipocaOn
+		if farmPipocaOn then farmOn = false; farmToggle.Text = "FARM OVO: OFF"; farmToggle.BackgroundColor3 = Color3.fromRGB(155,45,55) end -- v81: um farm por vez
+		farmPipocaToggle.Text = farmPipocaOn and "FARM PIPOCA: ON" or "FARM PIPOCA: OFF"
+		farmPipocaToggle.BackgroundColor3 = farmPipocaOn and Color3.fromRGB(35,150,95) or Color3.fromRGB(155,45,55)
+		if farmPipocaOn and not farmPipocaRodando then
+			task.spawn(loopPipoca)
+		elseif not farmPipocaOn then
+			setFarmStatus("Parado")
+			irParaPonto(DESLIGAR_POS)
+		end
+	end)
+	if not okT then warn("[FarmPipoca] erro toggle: " .. tostring(errT)) end
+end)
+
 env.YangFarmCleanup = function()
 	farmOn = false
+	farmPipocaOn = false -- v81
 end
 warn("[FarmOvo] modulo carregado") -- v37 diag
 end)()
