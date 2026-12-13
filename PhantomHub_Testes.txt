@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v44)
+-- PHANTOM HUB V1.0 (Testes v45)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v44",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v45",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -10579,7 +10579,9 @@ local function irParaFogao(pan)
 end
 
 local function coletarPanela(pan)
-	-- v42: 30,7 = desligar (imediato ao pronto); 31,8 = coletar logo apos
+	-- v45: 24,32 = desligar (capturado no momento em que o botao Desligar aparece); depois 30,7 e 31,8 coletar
+	BlinkRemote:FireServer(buffer.fromstring(string.char(24, 32)), {pan})
+	task.wait(0.15)
 	BlinkRemote:FireServer(buffer.fromstring(string.char(30, 7)), {pan})
 	task.wait(0.25)
 	BlinkRemote:FireServer(buffer.fromstring(string.char(31, 8)), {pan})
