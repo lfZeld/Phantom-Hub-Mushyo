@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v48)
+-- PHANTOM HUB V1.0 (Testes v49)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v48",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v49",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -10663,7 +10663,41 @@ local function venderOvo()
 	return true
 end
 
+local function clicarBotaoGui(parcial)
+	-- v49 (Testes): localiza botao da GUI pelo texto e clica (Activated, depois MouseButton1Click)
+	local pg = player:FindFirstChild("PlayerGui")
+	if not pg then return false end
+	local botao = nil
+	for _, dd in ipairs(pg:GetDescendants()) do
+		if dd:IsA("TextButton") and string.find(dd.Text or "", parcial, 1, true) then botao = dd; break end
+	end
+	if not botao then
+		for _, dd in ipairs(pg:GetDescendants()) do
+			if dd:IsA("TextLabel") and string.find(dd.Text or "", parcial, 1, true) then
+				local o = dd
+				while o and not o:IsA("GuiButton") do o = o.Parent end
+				if o then botao = o end
+				break
+			end
+		end
+	end
+	if not botao then return false end
+	if type(firesignal) == "function" then
+		if pcall(firesignal, botao.Activated) then return true end
+		return pcall(firesignal, botao.MouseButton1Click)
+	elseif type(getconnections) == "function" then
+		local clicou = false
+		for _, conn in ipairs(getconnections(botao.Activated)) do if pcall(conn.Function) then clicou = true end end
+		if not clicou then for _, conn in ipairs(getconnections(botao.MouseButton1Click)) do if pcall(conn.Function) then clicou = true end end end
+		return clicou
+	end
+	return false
+end
+
 local function coletarPanela(pan)
+	-- v49: clica o botao Desligar da interface assim que aparece (localizado pelo texto)
+	local clicouDesligarGui = clicarBotaoGui("Desligar")
+	if clicouDesligarGui then task.wait(0.3) end
 	-- v45: 24,32 = desligar (capturado no momento em que o botao Desligar aparece); depois 30,7 e 31,8 coletar
 	BlinkRemote:FireServer(buffer.fromstring(string.char(24, 32)), {pan})
 	task.wait(0.15)
