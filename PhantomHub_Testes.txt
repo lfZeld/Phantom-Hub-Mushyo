@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v102)
+-- PHANTOM HUB V1.0 (Testes v103)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v102",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v103",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -10625,6 +10625,22 @@ local function irParaVendedor(merchant)
 	end
 end
 
+local function temPratoNaMao() -- v103 (Testes): prato pronto na mao/mochila? (ingrediente cru nao conta)
+	local char = player.Character
+	local bp = player:FindFirstChildOfClass("Backpack")
+	for _, lugar in ipairs({char, bp}) do
+		if lugar then
+			for _, obj in ipairs(lugar:GetChildren()) do
+				if obj:IsA("Tool") then
+					local n = string.lower(obj.Name)
+					if n ~= "egg" and n ~= "corn" and n ~= "popcorn case" and (string.find(n, "egg", 1, true) or string.find(n, "ovo", 1, true) or string.find(n, "dish", 1, true) or string.find(n, "prato", 1, true) or string.find(n, "fried", 1, true) or string.find(n, "frito", 1, true) or string.find(n, "popcorn", 1, true) or string.find(n, "pipoca", 1, true)) then return true end
+				end
+			end
+		end
+	end
+	return false
+end
+
 local function equiparPrato()
 	local char = player.Character
 	if not char then return end
@@ -10709,40 +10725,38 @@ local function jogarNoLixo() -- v100 (Testes): TP+remote SO com o Burned Dish na
 	task.wait(0.3)
 end
 
-local function venderOvo(rotuloItem) -- v81: rotulo p/ status (ovo/pipoca)
+local function venderOvo(rotuloItem) -- v103 (Testes): fica no vendedor ate vender de verdade; vendeu -> volta pro fogao
 	local npcs = workspace:FindFirstChild("NPCS")
 	local merchant = npcs and npcs:FindFirstChild("Merchant")
 	if not merchant then merchant = workspace:FindFirstChild("Merchant", true) end
 	equiparPrato()
 	task.wait(0.3)
-	if merchant then
-		irParaVendedor(merchant)
-	else
-		irParaPonto(VENDEDOR_POS)
-	end
+	if merchant then irParaVendedor(merchant) else irParaPonto(VENDEDOR_POS) end
 	task.wait(0.4)
-	if not merchant then
-		setFarmStatus("Comerciante nao encontrado...")
-		return false
+	if not merchant then setFarmStatus("Comerciante nao encontrado..."); return false end
+	local tentativas = 0
+	while farmOn or farmPipocaOn do -- v103: fica aqui ate vender (ou desligarem o farm)
+		tentativas = tentativas + 1
+		equiparPrato()
+		if merchant then irParaVendedor(merchant) end -- v103: mantem no ponto do vendedor
+		local prompt = nil
+		for _, dd in ipairs(merchant:GetDescendants()) do
+			if dd:IsA("ProximityPrompt") then prompt = dd; break end
+		end
+		if prompt then
+			local okTrig = false
+			if type(fireproximityprompt) == "function" then okTrig = pcall(fireproximityprompt, prompt) end
+			if not okTrig then pcall(function() prompt:InputHoldBegin(); task.wait(0.15); prompt:InputHoldEnd() end) end
+		end
+		task.wait(0.7)
+		setFarmStatus("Vendendo " .. (rotuloItem or "ovo") .. "... (tentativa " .. tentativas .. ")") -- v103
+		BlinkRemote:FireServer(buffer.fromstring(string.char(33, 2, 0, 0, 0)), {}) -- v103: remote exato de vender (capturado)
+		task.wait(0.8)
+		if not temPratoNaMao() then break end -- v103: vendeu (saiu da mao)
 	end
-	setFarmStatus("Falando com o comerciante...")
-	local prompt = nil
-	for _, dd in ipairs(merchant:GetDescendants()) do
-		if dd:IsA("ProximityPrompt") then prompt = dd; break end
-	end
-	if prompt then
-		local okTrig = false
-		if type(fireproximityprompt) == "function" then okTrig = pcall(fireproximityprompt, prompt) end
-		if not okTrig then pcall(function() prompt:InputHoldBegin(); task.wait(0.15); prompt:InputHoldEnd() end) end
-	end
-	task.wait(0.7)
-	-- v47: remote exato do clique em Vender (capturado pelo usuario): buffer 33,2,0,0,0 sem args
-	setFarmStatus("Vendendo " .. (rotuloItem or "ovo") .. "...") -- v81
-	BlinkRemote:FireServer(buffer.fromstring(string.char(33, 2, 0, 0, 0)), {})
-	task.wait(0.8)
+	if farmOn or farmPipocaOn then irParaPonto(FOGAO_POS) end -- v103: vendeu -> volta pra cozinha (fogao)
 	return true
 end
-
 local function coletarPanela(pan)
 	-- v64 (Testes): desligar PRIMEIRO (30,23 testado isolado: desliga sem menu); depois 24,32/30,7 e coleta 31,8
 	BlinkRemote:FireServer(buffer.fromstring(string.char(30, 23)), {pan})
@@ -10788,6 +10802,7 @@ local function cicloFarm()
 		return true
 	end
 	if temBurnedDishNaMao() then jogarNoLixo() end -- v101: ativou segurando Burned Dish -> lixo primeiro, depois retoma o farm
+	if temPratoNaMao() then venderOvo() end -- v103: comecou segurando prato pronto -> vende primeiro, depois farma
 	if pan:GetAttribute("CanBeCollected") then
 		local queimouTopo = pan:GetAttribute("BurnedResult") == true -- v98: queimou?
 		irParaFogao(pan)
@@ -11065,6 +11080,7 @@ local function cicloPipoca() -- v86 (Testes): sequencia estrita 1 evento por vez
 		return true
 	end
 	if temBurnedDishNaMao() then jogarNoLixo() end -- v101: ativou segurando Burned Dish -> lixo primeiro, depois retoma o farm
+	if temPratoNaMao() then venderOvo("pipoca") end -- v103: comecou segurando prato pronto -> vende primeiro, depois farma
 	if medPan:GetAttribute("CanBeCollected") then
 		local queimouMedTopo = medPan:GetAttribute("BurnedResult") == true -- v98: queimou?
 		irParaFogao(medPan)
