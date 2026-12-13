@@ -24,24 +24,24 @@ end
 
 -- CONFIGURAÇÕES
 
-S.S.enabled = false
-S.S.showCircle = false
-S.S.showHighlight = false
-S.S.adaptivePing = false
+S.enabled = false
+S.showCircle = false
+S.showHighlight = false
+S.adaptivePing = false
 
-S.S.anticipation = 0.400
-S.S.cooldown = 1.600
-S.S.lastParry = -math.huge
+S.anticipation = 0.400
+S.cooldown = 1.600
+S.lastParry = -math.huge
 
-S.S.basePing = 50
-S.S.currentPing = 0
-S.S.smoothPing
-S.S.compensation = 0
-S.S.pingAvailable = false
+S.basePing = 50
+S.currentPing = 0
+S.smoothPing = nil
+S.compensation = 0
+S.pingAvailable = false
 
-S.S.tracked = {}
-S.S.highlights = {}
-S.S.connections = {}
+S.tracked = {}
+S.highlights = {}
+S.connections = {}
 
 local white = Color3.fromRGB(240,240,250)
 local muted = Color3.fromRGB(150,150,170)
@@ -62,7 +62,7 @@ end
 
 local function connect(signal,callback)
     local connection = signal:Connect(callback)
-    table.insert(S.S.connections,connection)
+    table.insert(S.connections,connection)
     return connection
 end
 
@@ -352,12 +352,12 @@ local function switch(text,y,initial,callback)
   refresh()
  end
 end
-switch("Adaptive Ping",90,false,function(state) S.S.adaptivePing=state end)
-switch("Círculo de alcance",127,false,function(state) S.S.showCircle=state end)
+switch("Adaptive Ping",90,false,function(state) S.adaptivePing=state end)
+switch("Círculo de alcance",127,false,function(state) S.showCircle=state end)
 switch("Highlight da bola",164,false,function(state)
- S.S.showHighlight=state
- for obj,highlight in pairs(S.S.highlights) do
-  if highlight.Parent then highlight.Enabled=state else S.S.highlights[obj]=nil end
+ S.showHighlight=state
+ for obj,highlight in pairs(S.highlights) do
+  if highlight.Parent then highlight.Enabled=state else S.highlights[obj]=nil end
  end
 end)
 env.PhantomNoCooldown = false
@@ -373,8 +373,8 @@ local plus=button(S.page,"+",275,298,35,28)
 local timing=button(S.page,"400 ms",49,298,220,28)
 timing.Active=false
 local function adjust(amount)
- S.S.anticipation=math.clamp(S.S.anticipation+amount,0.1,0.8)
- timing.Text=string.format("%d ms",math.round(S.S.anticipation*1000))
+ S.anticipation=math.clamp(S.anticipation+amount,0.1,0.8)
+ timing.Text=string.format("%d ms",math.round(S.anticipation*1000))
 end
 connect(minus.MouseButton1Click,function() adjust(-0.025) end)
 connect(plus.MouseButton1Click,function() adjust(0.025) end)
@@ -424,27 +424,27 @@ do
 end
 -- CACHE DO PERSONAGEM
 
-S.S.character
-S.S.root
-S.S.humanoid
-S.S.ringHeight = 2.8
+S.character = nil
+S.root = nil
+S.humanoid = nil
+S.ringHeight = 2.8
 
 local function updateCharacter()
-    S.S.character = player.Character
+    S.character = player.Character
 
-    S.S.root = S.S.character
-        and S.S.character:FindFirstChild("HumanoidRootPart")
+    S.root = S.character
+        and S.character:FindFirstChild("HumanoidRootPart")
 
-    S.S.humanoid = S.S.character
-        and S.S.character:FindFirstChildOfClass("Humanoid")
+    S.humanoid = S.character
+        and S.character:FindFirstChildOfClass("Humanoid")
 
-    if S.S.root and S.S.humanoid then
-        S.S.ringHeight = S.S.humanoid.HipHeight+S.S.root.Size.Y/2
+    if S.root and S.humanoid then
+        S.ringHeight = S.humanoid.HipHeight+S.root.Size.Y/2
 
-        if S.S.humanoid.RigType == Enum.HumanoidRigType.R6 then
-            local leg = S.S.character:FindFirstChild("Left Leg")
+        if S.humanoid.RigType == Enum.HumanoidRigType.R6 then
+            local leg = S.character:FindFirstChild("Left Leg")
 
-            S.S.ringHeight = S.S.ringHeight
+            S.ringHeight = S.ringHeight
                 +(leg and leg.Size.Y or 2)
         end
     end
@@ -457,96 +457,96 @@ connect(player.CharacterAdded,function()
 end)
 
 connect(player.CharacterRemoving,function()
-    S.S.character = nil
-    S.S.root = nil
-    S.S.humanoid = nil
+    S.character = nil
+    S.root = nil
+    S.humanoid = nil
 end)
 
 -- CÍRCULO DE ALTO DESEMPENHO
 -- Apenas um objeto.
 
-S.S.idleRadius = 8
-S.S.visualRadius = S.S.idleRadius
-S.S.desiredRadius = S.S.idleRadius
-S.S.lastValidRadius = S.S.idleRadius
-S.S.lastValidTime = -math.huge
+S.idleRadius = 8
+S.visualRadius = S.idleRadius
+S.desiredRadius = S.idleRadius
+S.lastValidRadius = S.idleRadius
+S.lastValidTime = -math.huge
 
-S.S.expandSmoothness = 5
-S.S.shrinkSmoothness = 3
-S.S.maxRadiusChange = 60
+S.expandSmoothness = 5
+S.shrinkSmoothness = 3
+S.maxRadiusChange = 60
 
-S.S.ringThickness = 0.10
-S.S.ringColor = purple
+S.ringThickness = 0.10
+S.ringColor = purple
 
-S.S.ring = create("CylinderHandleAdornment",workspace,{
+S.ring = create("CylinderHandleAdornment",workspace,{
     Name = "YangPerformanceRing",
     Color3 = purple,
     Transparency = 0.15,
     AlwaysOnTop = false,
     Height = 0.05,
-    Radius = S.S.idleRadius,
+    Radius = S.idleRadius,
     Visible = false
 })
 
 -- Verifica suporte à abertura central.
 
-S.S.innerRadiusSupported = pcall(function()
-    S.S.ring.InnerRadius = S.S.idleRadius-S.S.ringThickness
+S.innerRadiusSupported = pcall(function()
+    S.ring.InnerRadius = S.idleRadius-S.ringThickness
 end)
 
-if not S.S.innerRadiusSupported then
+if not S.innerRadiusSupported then
     warn("[YANG] InnerRadius indisponível.")
 end
 
-S.S.previousRadius = -1
-S.S.previousColor = nil
-S.S.bestRadius
-S.S.ballReady = false
-S.S.lastReadyTime = -math.huge
+S.previousRadius = -1
+S.previousColor = nil
+S.bestRadius = nil
+S.ballReady = false
+S.lastReadyTime = -math.huge
 
 local function updateRing(dt)
-    if not S.S.enabled
-        or not S.S.showCircle
-        or not S.S.innerRadiusSupported then
+    if not S.enabled
+        or not S.showCircle
+        or not S.innerRadiusSupported then
 
-        if S.S.ring.Visible then
-            S.S.ring.Visible = false
+        if S.ring.Visible then
+            S.ring.Visible = false
         end
 
         return
     end
 
-    if not S.S.root or not S.S.root.Parent then
+    if not S.root or not S.root.Parent then
         updateCharacter()
 
-        if not S.S.root then
-            S.S.ring.Visible = false
+        if not S.root then
+            S.ring.Visible = false
             return
         end
     end
 
-    if S.S.ring.Adornee ~= S.S.root then
-        S.S.ring.Adornee = S.S.root
+    if S.ring.Adornee ~= S.root then
+        S.ring.Adornee = S.root
     end
 
     local now = os.clock()
 
     -- Mantém o maior raio visual até reiniciar o Auto Grab.
-    if S.S.bestRadius then
-        S.S.desiredRadius = math.max(S.S.desiredRadius,S.S.bestRadius)
+    if S.bestRadius then
+        S.desiredRadius = math.max(S.desiredRadius,S.bestRadius)
     end
 
     local visualDt = math.min(dt,0.05)
 
-    local smoothing = S.S.desiredRadius > S.S.visualRadius
-        and S.S.expandSmoothness
-        or S.S.shrinkSmoothness
+    local smoothing = S.desiredRadius > S.visualRadius
+        and S.expandSmoothness
+        or S.shrinkSmoothness
 
     local alpha = 1-math.exp(-smoothing*visualDt)
-    local difference = S.S.desiredRadius-S.S.visualRadius
-    local maxChange = S.S.maxRadiusChange*visualDt
+    local difference = S.desiredRadius-S.visualRadius
+    local maxChange = S.maxRadiusChange*visualDt
 
-    S.S.visualRadius = S.S.visualRadius+math.clamp(
+    S.visualRadius = S.visualRadius+math.clamp(
         difference*alpha,
         -maxChange,
         maxChange
@@ -554,65 +554,65 @@ local function updateRing(dt)
 
     -- Atualiza tamanho apenas quando necessário.
 
-    if math.abs(S.S.visualRadius-S.S.previousRadius) >= 0.01 then
+    if math.abs(S.visualRadius-S.previousRadius) >= 0.01 then
 
-        if S.S.visualRadius < S.S.ring.Radius then
-            S.S.ring.InnerRadius = math.max(
-                0,S.S.visualRadius-S.S.ringThickness
+        if S.visualRadius < S.ring.Radius then
+            S.ring.InnerRadius = math.max(
+                0,S.visualRadius-S.ringThickness
             )
 
-            S.S.ring.Radius = S.S.visualRadius
+            S.ring.Radius = S.visualRadius
         else
-            S.S.ring.Radius = S.S.visualRadius
+            S.ring.Radius = S.visualRadius
 
-            S.S.ring.InnerRadius = math.max(
-                0,S.S.visualRadius-S.S.ringThickness
+            S.ring.InnerRadius = math.max(
+                0,S.visualRadius-S.ringThickness
             )
         end
 
-        S.S.previousRadius = S.S.visualRadius
+        S.previousRadius = S.visualRadius
     end
 
     -- Cor suave do círculo.
 
-    local ready = S.S.ballReady
-        or now-S.S.lastReadyTime < 0.15
+    local ready = S.ballReady
+        or now-S.lastReadyTime < 0.15
 
     local targetColor = ready and green or purple
 
-    S.S.ringColor = S.S.ringColor:Lerp(
+    S.ringColor = S.ringColor:Lerp(
         targetColor,
         1-math.exp(-10*visualDt)
     )
 
-    if not S.S.previousColor
-        or math.abs(S.S.ringColor.R-S.S.previousColor.R) > 0.005
-        or math.abs(S.S.ringColor.G-S.S.previousColor.G) > 0.005
-        or math.abs(S.S.ringColor.B-S.S.previousColor.B) > 0.005 then
+    if not S.previousColor
+        or math.abs(S.ringColor.R-S.previousColor.R) > 0.005
+        or math.abs(S.ringColor.G-S.previousColor.G) > 0.005
+        or math.abs(S.ringColor.B-S.previousColor.B) > 0.005 then
 
-        S.S.ring.Color3 = S.S.ringColor
-        S.S.previousColor = S.S.ringColor
+        S.ring.Color3 = S.ringColor
+        S.previousColor = S.ringColor
     end
 
     -- Acompanha o personagem sem suavizar a posição.
 
-    local center = S.S.root.Position
-        -Vector3.new(0,S.S.ringHeight-0.08,0)
+    local center = S.root.Position
+        -Vector3.new(0,S.ringHeight-0.08,0)
 
-    S.S.ring.CFrame = S.S.root.CFrame:ToObjectSpace(
+    S.ring.CFrame = S.root.CFrame:ToObjectSpace(
         CFrame.new(center)
         *CFrame.Angles(math.rad(90),0,0)
     )
 
-    if not S.S.ring.Visible then
-        S.S.ring.Visible = true
+    if not S.ring.Visible then
+        S.ring.Visible = true
     end
 end
 
 -- HIGHLIGHT VERMELHO FIXO
 
 local function removeHighlight(obj)
-    local highlight = S.S.highlights[obj]
+    local highlight = S.highlights[obj]
 
     if not highlight then return end
 
@@ -620,25 +620,25 @@ local function removeHighlight(obj)
     -- so destroi se ela sumiu mesmo (sem pai).
     task.defer(function()
         pcall(function()
-            if S.S.highlights[obj] ~= highlight then return end
+            if S.highlights[obj] ~= highlight then return end
             if obj.Parent then
-                highlight.Enabled = S.S.showHighlight
+                highlight.Enabled = S.showHighlight
                 return
             end
             highlight:Destroy()
-            S.S.highlights[obj] = nil
+            S.highlights[obj] = nil
         end)
     end)
 end
 
 local function addHighlight(obj)
-    local atual = S.S.highlights[obj]
+    local atual = S.highlights[obj]
     if atual then
         if atual.Parent then
-            atual.Enabled = S.S.showHighlight
+            atual.Enabled = S.showHighlight
             return
         end
-        S.S.highlights[obj] = nil
+        S.highlights[obj] = nil
     end
 
     if not obj:IsA("Model")
@@ -648,7 +648,7 @@ local function addHighlight(obj)
         return
     end
 
-    S.S.highlights[obj] = create("Highlight",obj,{
+    S.highlights[obj] = create("Highlight",obj,{
         Name = "YangBallHighlight",
         Adornee = obj,
         FillColor = red,
@@ -656,7 +656,7 @@ local function addHighlight(obj)
         FillTransparency = 0.50,
         OutlineTransparency = 0,
         DepthMode = Enum.HighlightDepthMode.AlwaysOnTop,
-        Enabled = S.S.showHighlight
+        Enabled = S.showHighlight
     })
 end
 
@@ -718,7 +718,7 @@ connect(characters.DescendantAdded,function(obj)
 end)
 
 connect(characters.DescendantRemoving,function(obj)
-    if S.S.highlights[obj] then
+    if S.highlights[obj] then
         removeHighlight(obj)
     end
 end)
@@ -732,8 +732,8 @@ task.spawn(function()
         if destroyed then break end
         cicloVarredura = cicloVarredura + 1
         pcall(function()
-            for obj, hl in pairs(S.S.highlights) do
-                if not hl.Parent then S.S.highlights[obj] = nil end
+            for obj, hl in pairs(S.highlights) do
+                if not hl.Parent then S.highlights[obj] = nil end
             end
         end)
         pcall(function()
@@ -767,31 +767,31 @@ local function updatePing(now)
     end)
 
     if success and type(ping) == "number" then
-        S.S.currentPing = math.max(ping,0)
-        S.S.pingAvailable = true
+        S.currentPing = math.max(ping,0)
+        S.pingAvailable = true
 
-        if not S.S.smoothPing then
-            S.S.smoothPing = S.S.currentPing
+        if not S.smoothPing then
+            S.smoothPing = S.currentPing
         else
-            local alpha = S.S.currentPing > S.S.smoothPing
+            local alpha = S.currentPing > S.smoothPing
                 and 0.60 or 0.15
 
-            S.S.smoothPing = S.S.smoothPing
-                +(S.S.currentPing-S.S.smoothPing)*alpha
+            S.smoothPing = S.smoothPing
+                +(S.currentPing-S.smoothPing)*alpha
         end
     else
-        S.S.pingAvailable = false
+        S.pingAvailable = false
     end
 
-    S.S.compensation = math.clamp(
-        ((S.S.smoothPing or S.S.basePing)-S.S.basePing)*0.5,
+    S.compensation = math.clamp(
+        ((S.smoothPing or S.basePing)-S.basePing)*0.5,
         0,180
     )/1000
 end
 
 local function getAnticipation()
-    return S.S.anticipation
-        +(S.S.adaptivePing and S.S.compensation or 0)
+    return S.anticipation
+        +(S.adaptivePing and S.compensation or 0)
 end
 
 -- IDENTIFICAÇÃO DO ALVO
@@ -816,9 +816,9 @@ end
 
 local function track(obj)
     if obj.Name ~= "Dodgeball" then return end
-    if S.S.tracked[obj] then return end
+    if S.tracked[obj] then return end
 
-    S.S.tracked[obj] = {
+    S.tracked[obj] = {
         handle = obj:FindFirstChild("Handle"),
         highlight = obj:FindFirstChild("DodgeballTargetHighlight"),
         lastPosition = nil,
@@ -828,7 +828,7 @@ local function track(obj)
         thrower = nil
     }
 
-    local h0 = S.S.tracked[obj].handle
+    local h0 = S.tracked[obj].handle
     if h0 then
         local melhorP = nil
         local melhorD = 12
@@ -841,7 +841,7 @@ local function track(obj)
                 end
             end
         end
-        S.S.tracked[obj].thrower = melhorP
+        S.tracked[obj].thrower = melhorP
     end
 
     addHighlight(obj)
@@ -854,7 +854,7 @@ end
 connect(temp.ChildAdded,track)
 
 connect(temp.ChildRemoved,function(obj)
-    S.S.tracked[obj] = nil
+    S.tracked[obj] = nil
     removeHighlight(obj)
 end)
 
@@ -920,42 +920,42 @@ end
 -- ATIVAR / DESATIVAR
 
 connect(toggle.MouseButton1Click,function()
-    S.S.enabled = not S.S.enabled
-    pingLabel.Visible = S.S.enabled
-    effectiveLabel.Visible = S.S.enabled
+    S.enabled = not S.enabled
+    pingLabel.Visible = S.enabled
+    effectiveLabel.Visible = S.enabled
     pingLabel.Text = "Ping: --"
     effectiveLabel.Text = "Efetivo: --"
     lastPingUpdate = -math.huge
 
-    toggle.Text = S.S.enabled
+    toggle.Text = S.enabled
         and "AUTO GRAB — ON"
         or "AUTO GRAB — OFF"
 
-    toggle.BackgroundColor3 = S.S.enabled
+    toggle.BackgroundColor3 = S.enabled
         and Color3.fromRGB(25,100,65)
         or Color3.fromRGB(70,30,42)
 
-    S.S.bestRadius = nil
-    S.S.ballReady = false
-    S.S.lastReadyTime = -math.huge
-    S.S.lastValidTime = -math.huge
+    S.bestRadius = nil
+    S.ballReady = false
+    S.lastReadyTime = -math.huge
+    S.lastValidTime = -math.huge
 
-    S.S.visualRadius = S.S.idleRadius
-    S.S.desiredRadius = S.S.idleRadius
-    S.S.lastValidRadius = S.S.idleRadius
+    S.visualRadius = S.idleRadius
+    S.desiredRadius = S.idleRadius
+    S.lastValidRadius = S.idleRadius
 
-    S.S.ringColor = purple
-    S.S.previousRadius = -1
-    S.S.previousColor = nil
+    S.ringColor = purple
+    S.previousRadius = -1
+    S.previousColor = nil
 
-    for _,data in pairs(S.S.tracked) do
+    for _,data in pairs(S.tracked) do
         data.lastPosition = nil
         data.lastTime = nil
         data.velocity = nil
     end
 
-    if not S.S.enabled then
-        S.S.ring.Visible = false
+    if not S.enabled then
+        S.ring.Visible = false
     end
 end)
 
@@ -964,7 +964,7 @@ end)
 local lastUI = 0
 
 connect(RunService.Heartbeat,function()
-    if not S.S.enabled then return end
+    if not S.enabled then return end
     local now = os.clock()
 
     updatePing(now)
@@ -976,8 +976,8 @@ connect(RunService.Heartbeat,function()
     if now-lastUI >= 0.2 then
         lastUI = now
 
-        pingLabel.Text = S.S.pingAvailable
-            and string.format("Ping: %.0f ms",S.S.currentPing)
+        pingLabel.Text = S.pingAvailable
+            and string.format("Ping: %.0f ms",S.currentPing)
             or "Ping: --"
 
         effectiveLabel.Text = string.format(
@@ -985,29 +985,29 @@ connect(RunService.Heartbeat,function()
         )
 
         pingLabel.TextColor3 =
-            not S.S.pingAvailable and muted
-            or S.S.currentPing >= 150 and red
-            or S.S.currentPing >= 90
+            not S.pingAvailable and muted
+            or S.currentPing >= 150 and red
+            or S.currentPing >= 90
             and Color3.fromRGB(255,190,70)
             or green
     end
 
-    S.S.bestRadius = nil
-    S.S.ballReady = false
+    S.bestRadius = nil
+    S.ballReady = false
 
-    if not S.S.enabled then return end
-    if not next(S.S.tracked) then return end
+    if not S.enabled then return end
+    if not next(S.tracked) then return end
 
-    if not S.S.root or not S.S.root.Parent then
+    if not S.root or not S.root.Parent then
         updateCharacter()
 
-        if not S.S.root then return end
+        if not S.root then return end
     end
 
-    local rootPosition = S.S.root.Position
+    local rootPosition = S.root.Position
     local bestEta = math.huge
 
-    for obj,data in pairs(S.S.tracked) do
+    for obj,data in pairs(S.tracked) do
 
         if not data.handle
             or data.handle.Parent ~= obj then
@@ -1095,22 +1095,22 @@ connect(RunService.Heartbeat,function()
 
                                     if eta < bestEta then
                                         bestEta = eta
-                                        S.S.bestRadius = radius
-                                        S.S.desiredRadius = math.max(S.S.desiredRadius,radius)
+                                        S.bestRadius = radius
+                                        S.desiredRadius = math.max(S.desiredRadius,radius)
                                     end
 
                                     if inside then
-                                        S.S.ballReady = true
-                                        S.S.lastReadyTime = now
+                                        S.ballReady = true
+                                        S.lastReadyTime = now
                                     end
 
                                     if inside
                                         and (not data.triggered or (env.PhantomNoCooldown and not env.PhantomThrowBack and data.successAt and now - data.successAt > 0.35))
-                                        and now-S.S.lastParry >= (env.PhantomNoCooldown and 0 or S.S.cooldown) then
+                                        and now-S.lastParry >= (env.PhantomNoCooldown and 0 or S.cooldown) then
 
                                         local success = executeParry()
 
-                                        S.S.lastParry = now
+                                        S.lastParry = now
 
                                         if success then
                                             data.triggered = true
@@ -1195,7 +1195,7 @@ connect(RunService.RenderStepped,updateRing)
 env.YangGrabCleanup = function()
     if destroyed then return end
     destroyed = true
-    S.S.enabled = false
+    S.enabled = false
     if activeTween then activeTween:Cancel() end
     if env.PhantomSpreadCleanup then pcall(env.PhantomSpreadCleanup) end
     if env.YangAimCleanup then pcall(env.YangAimCleanup) end
@@ -1206,19 +1206,19 @@ env.YangGrabCleanup = function()
     if env.YangVelhaCleanup then pcall(env.YangVelhaCleanup) end
     if env.YangSnakeCleanup then pcall(env.YangSnakeCleanup) end
 
-    for _,connection in ipairs(S.S.connections) do
+    for _,connection in ipairs(S.connections) do
         connection:Disconnect()
     end
 
-    for _,highlight in pairs(S.S.highlights) do
+    for _,highlight in pairs(S.highlights) do
         highlight:Destroy()
     end
 
-    table.clear(S.S.highlights)
-    table.clear(S.S.tracked)
-    table.clear(S.S.connections)
+    table.clear(S.highlights)
+    table.clear(S.tracked)
+    table.clear(S.connections)
 
-    S.S.ring:Destroy()
+    S.ring:Destroy()
     gui:Destroy()
     env.YangGrabCleanup = nil
     env.YangVelhaCleanup = nil
