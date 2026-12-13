@@ -7537,6 +7537,8 @@ local jaPintou = false
 local jaPintouVoo = false
 local ultimoFitCheck = -999
 local fitCache = true
+local fitTroca = 0 -- v10: histerese p/ marcador nao piscar
+local markerPlaced = false -- v10: snap so na primeira vez, depois so lerp
 local ultimoFitPos = nil
 local ultimoBuscaTempo = -999
 local ultimoAlvoNome = ""
@@ -8430,14 +8432,29 @@ connect(RunService.RenderStepped, function()
 	local pontoInst = flyPos and flyInst or predForcedInst or (noAr and predInst or (aheadInst or predInst))
 	if markerPart then
 		local destinoMarker = pontoMostrar + Vector3.new(0, 0.2, 0)
-		if (markerPart.Position - destinoMarker).Magnitude > 6 then
+		-- v10: segue o ponto previsto em tempo real, com suavizacao (sem teleporte)
+		if not markerPlaced then
 			markerPart.Position = destinoMarker
+			markerPlaced = true
 		else
-			markerPart.Position = markerPart.Position:Lerp(destinoMarker, 0.4)
+			markerPart.Position = markerPart.Position:Lerp(destinoMarker, 0.35)
 		end
 		local precisaChecar = autoLigado and (os.clock() - ultimoFitCheck >= 0.08 or not ultimoFitPos or (pontoMostrar - ultimoFitPos).Magnitude > 1)
 		if precisaChecar then
-			fitCache = cabeBuraco(char, pontoMostrar, pontoNormal, pontoInst, root.Position.Y - alturaRoot, noAr and "pulo" or "andar")
+			local novaFit = cabeBuraco(char, pontoMostrar, pontoNormal, pontoInst, root.Position.Y - alturaRoot, noAr and "pulo" or "andar")
+			-- v10 histerese: verde entra na hora; amarelo so apos 3 checagens (nao pisca na borda)
+			if novaFit == fitCache then
+				fitTroca = 0
+			elseif novaFit then
+				fitCache = true
+				fitTroca = 0
+			else
+				fitTroca = fitTroca + 1
+				if fitTroca >= 3 then
+					fitCache = false
+					fitTroca = 0
+				end
+			end
 			ultimoFitPos = pontoMostrar
 			ultimoFitCheck = os.clock()
 		end
@@ -8460,7 +8477,7 @@ connect(RunService.RenderStepped, function()
 			end
 			if fPosF then
 				ultimoPaint = os.clock()
-				if markerPart then markerPart.Position = fPosF + Vector3.new(0, 0.2, 0) end
+				-- v10: sem teleporte do marcador aqui (segue pelo loop visual)
 				setStatus("Voo ajustado p/ local valido!")
 				task.spawn(function()
 					if pintarPosicao(fPosF, fNormalF, "Voo ajustado de " .. alvo.Name, root, "pulo") then jaPintouVoo = true end
@@ -8497,7 +8514,7 @@ connect(RunService.RenderStepped, function()
 			end
 			if fPosP then
 				ultimoPaint = os.clock()
-				if markerPart then markerPart.Position = fPosP + Vector3.new(0, 0.2, 0) end
+				-- v10: sem teleporte do marcador aqui (segue pelo loop visual)
 				setStatus("Pouso ajustado p/ local valido!")
 				task.spawn(function()
 					if pintarPosicao(fPosP, fNormalP, "Pouso ajustado de " .. alvo.Name, root, "pulo") then jaPintou = true end
@@ -8534,7 +8551,7 @@ connect(RunService.RenderStepped, function()
 				local fPosL, fNormalL = buscarLocalValido(char, root, limitePos, dirVel, (predictRetryDist > 0) and distLimite or math.max(4, distanciaEfetiva() - 2), root.Position.Y - alturaRoot, "pulo")
 				if fPosL then
 					ultimoPaint = os.clock()
-					if markerPart then markerPart.Position = fPosL + Vector3.new(0, 0.2, 0) end
+					-- v10: sem teleporte do marcador aqui (segue pelo loop visual)
 					setStatus("Limite ajustado p/ local valido!")
 					task.spawn(function()
 						if pintarPosicao(fPosL, fNormalL, "Limite ajustado de " .. alvo.Name, root, "andar") then jaPintou = true end
@@ -8568,7 +8585,7 @@ connect(RunService.RenderStepped, function()
 			if fPosW then
 				paintPos, paintNormal = fPosW, fNormalW
 				okAhead = true
-				if markerPart then markerPart.Position = fPosW + Vector3.new(0, 0.2, 0) end
+				-- v10: sem teleporte do marcador aqui (segue pelo loop visual)
 			end
 		end
 		local distVocePonto = (paintPos - meuRoot.Position).Magnitude
