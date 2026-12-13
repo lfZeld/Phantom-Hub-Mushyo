@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v64)
+-- PHANTOM HUB V1.0 (Testes v65)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v64",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v65",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -10726,7 +10726,7 @@ local function cicloFarm()
 		return true
 	end
 	irParaPonto(GELADEIRA_POS, fridge and fridge:GetPivot().Position) -- v48: ponto exato, sem atravessar a parede
-	task.wait(0.35)
+	task.wait(1) -- v65: posicao replicar pos-venda antes de disparar (evita 'not available')
 	setFarmStatus("Pegando ovo na geladeira...")
 	BlinkRemote:FireServer(buffer.fromstring("x"), {eggInst})
 	local t0 = os.clock()
@@ -10740,6 +10740,7 @@ local function cicloFarm()
 	if not farmOn then return false end
 	if not charEgg then
 		setFarmStatus("Nao pegou o ovo (tenta de novo)...")
+		task.wait(2.5) -- v65: respawn do ingrediente apos a venda; nao spamma o remote/toast
 		return true
 	end
 	irParaFogao(pan)
