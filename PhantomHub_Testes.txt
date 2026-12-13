@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v61)
+-- PHANTOM HUB V1.0 (Testes v62)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v61",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v62",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -10781,7 +10781,7 @@ local function cicloFarm()
 			pronto = true -- desligou/pronto: sai pro desligar+coletar agora, antes de queimar
 			break
 		end
-		if viuProcessing and os.clock() - t1 > 26 then -- v61: fallback tempo (video: ligar->pronto ~26s) -> desliga antes de queimar
+		if viuProcessing and os.clock() - t1 > 9.5 then -- v62: cozimento medido no log (Processing ON -> CanBeCollected em 9.2s) -> desliga por tempo se o sinal falhar
 			pronto = true
 			break
 		end
