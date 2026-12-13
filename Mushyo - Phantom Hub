@@ -10505,7 +10505,7 @@ local btnApagar = button(S.settingsPage, "Apagar", 239, 368, 71, 32) -- v113
 		print("[CFG] Auto Load setado: " .. nome)
 	end)
 
-	refreshAutoSafe = criarSwitchCfg("Auto Save", 568, false -- v113, function(state)
+	refreshAutoSafe = criarSwitchCfg("Auto Save", 568, false, function(state) -- v115: corrigido (comentario do v113 quebrava a chamada)
 		cfgState.AutoSafe = state
 		refreshCfgButtons()
 		salvarFlags()
