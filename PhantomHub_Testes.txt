@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v30)
+-- PHANTOM HUB V1.0 (Testes v31)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v30",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v31",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -7537,6 +7537,11 @@ local markerPlaced = false
 local ultimoErroPincel = -999 -- v15 diag: throttle do log de erro -- v10: snap so na primeira vez, depois so lerp
 local ultimoFitPos = nil
 local ultimoBuscaTempo = -999
+local ultimoScanTempo = -999 -- v31 (Testes): scan de alvos a cada 0,1s (FPS)
+local alvoCachePincel = nil -- v31: alvo reusado entre scans
+local ultimoCentroAnel = nil -- v31: anel so reposiciona se o centro moveu
+local ultimoRangeAnel = 0
+local ultimaPosAnelMarcador = nil -- v31: anel do marcador idem
 local ultimoAlvoNome = ""
 local tempoArInicio = nil
 local VELOCIDADE_MIN_BURACO = 8 -- v12 (Testes): velocidade especifica p/ buraco andando (nem devagar, nem tap)
@@ -8408,23 +8413,37 @@ connect(RunService.RenderStepped, function()
 	if meuRoot and #rangeSegs > 0 then
 		local gp = getGroundAt(meuChar, meuRoot.Position)
 		local centro = Vector3.new(meuRoot.Position.X, gp.Y + 0.2, meuRoot.Position.Z)
+		local moverAnel = not ultimoCentroAnel or (centro - ultimoCentroAnel).Magnitude > 0.25 or rangeValue ~= ultimoRangeAnel -- v31: parado nao reposiciona todo frame
 		for i, seg in ipairs(rangeSegs) do
 			local a = 2 * math.pi * (i - 1) / 32
 			local posSeg = centro + Vector3.new(math.cos(a) * rangeValue, 0, math.sin(a) * rangeValue)
-			seg.CFrame = CFrame.new(posSeg) * CFrame.Angles(0, -(a + math.pi / 2), 0)
+			if moverAnel then seg.CFrame = CFrame.new(posSeg) * CFrame.Angles(0, -(a + math.pi / 2), 0) end
 			seg.Transparency = (mostrarRange and autoLigado) and 0.25 or 1
 		end
 		local centroTopo = centro + Vector3.new(0, heightValue, 0)
 		for i, seg in ipairs(topSegs) do
 			local a = 2 * math.pi * (i - 1) / 32
 			local posSeg = centroTopo + Vector3.new(math.cos(a) * rangeValue, 0, math.sin(a) * rangeValue)
-			seg.CFrame = CFrame.new(posSeg) * CFrame.Angles(0, -(a + math.pi / 2), 0)
+			if moverAnel then seg.CFrame = CFrame.new(posSeg) * CFrame.Angles(0, -(a + math.pi / 2), 0) end
 			seg.Transparency = 1 -- v26: quadrado de altura substitui o circulo do topo
 		end
 		-- v28: quadrado removido (invisivel); altura fixa em 4 aplicada no gate
+		if moverAnel then
+			ultimoCentroAnel = centro
+			ultimoRangeAnel = rangeValue
+		end
 	end
 
-	local alvo, char, root = alvoEmMovimento()
+	-- v31 (Testes): scan completo (raycast por jogador) a cada 0,1s; entre scans reusa o alvo (posicao/velocidade seguem frescas)
+	if not alvoCachePincel or os.clock() - ultimoScanTempo >= 0.1 then
+		local aScan, cScan, rScan = alvoEmMovimento()
+		ultimoScanTempo = os.clock()
+		if aScan then alvoCachePincel = {alvo = aScan, char = cScan, root = rScan} else alvoCachePincel = nil end
+	end
+	local alvo, char, root
+	if alvoCachePincel and alvoCachePincel.char == alvoCachePincel.alvo.Character and alvoCachePincel.root.Parent then
+		alvo, char, root = alvoCachePincel.alvo, alvoCachePincel.char, alvoCachePincel.root
+	end
 	if not root then
 		if markerPart then markerPart.Transparency = 1 end
 		for _, seg in ipairs(markerRingSegs) do seg.Transparency = 1 end
@@ -8529,10 +8548,13 @@ connect(RunService.RenderStepped, function()
 			markerPart.Position = markerPart.Position:Lerp(destinoMarker, 0.35)
 		end
 		-- v20: anel da borda segue o marcador
-		for i, seg in ipairs(markerRingSegs) do
-			local ang = 2 * math.pi * (i - 1) / 24
-			local posSeg = markerPart.Position + Vector3.new(math.cos(ang) * HOLE_RADIUS, 0, math.sin(ang) * HOLE_RADIUS)
-			seg.CFrame = CFrame.new(posSeg) * CFrame.Angles(0, -(ang + math.pi / 2), 0)
+		if not ultimaPosAnelMarcador or (markerPart.Position - ultimaPosAnelMarcador).Magnitude > 0.05 then -- v31: anel so reposiciona se o marcador moveu
+			ultimaPosAnelMarcador = markerPart.Position
+			for i, seg in ipairs(markerRingSegs) do
+				local ang = 2 * math.pi * (i - 1) / 24
+				local posSeg = markerPart.Position + Vector3.new(math.cos(ang) * HOLE_RADIUS, 0, math.sin(ang) * HOLE_RADIUS)
+				seg.CFrame = CFrame.new(posSeg) * CFrame.Angles(0, -(ang + math.pi / 2), 0)
+			end
 		end
 		local precisaChecar = autoLigado and (os.clock() - ultimoFitCheck >= 0.08 or not ultimoFitPos or (pontoMostrar - ultimoFitPos).Magnitude > 1)
 		if precisaChecar then
@@ -8580,7 +8602,7 @@ connect(RunService.RenderStepped, function()
 			setStatus("Cooldown... (" .. alvo.Name .. " voando)")
 		elseif not okFly then
 			local fPosF, fNormalF = nil, nil
-			if os.clock() - ultimoBuscaTempo >= 0.15 then
+			if os.clock() - ultimoBuscaTempo >= 0.3 then
 				ultimoBuscaTempo = os.clock()
 				fPosF, fNormalF = buscarLocalValido(char, root, flyPos, velXZ, 0, root.Position.Y - alturaRoot, "pulo")
 			end
@@ -8617,7 +8639,7 @@ connect(RunService.RenderStepped, function()
 			setStatus("Cooldown... (" .. alvo.Name .. " no ar)")
 		elseif not okPred then
 			local fPosP, fNormalP = nil, nil
-			if os.clock() - ultimoBuscaTempo >= 0.15 then
+			if os.clock() - ultimoBuscaTempo >= 0.3 then
 				ultimoBuscaTempo = os.clock()
 				fPosP, fNormalP = buscarLocalValido(char, root, predPos, velXZ, (predictRetryDist > 0) and math.max(distPontoAlvo, distanciaEfetiva(), predictRetryDist + 0.1) or math.min(distPontoAlvo, distanciaEfetiva()), root.Position.Y - alturaRoot, "pulo")
 			end
@@ -8688,7 +8710,7 @@ connect(RunService.RenderStepped, function()
 	elseif autoLigado and andando and aheadPos then
 		local okAhead, motivoAhead = cabeBuraco(char, aheadPos, aheadNormal, aheadInst, root.Position.Y - alturaRoot, "andar")
 		local paintPos, paintNormal = aheadPos, aheadNormal
-		if not okAhead and os.clock() - ultimoBuscaTempo >= 0.1 then
+		if not okAhead and os.clock() - ultimoBuscaTempo >= 0.2 then -- v31: busca mais espaçada (FPS)
 			ultimoBuscaTempo = os.clock()
 			local fPosW, fNormalW = buscarLocalValido(char, root, aheadPos, velXZ.Unit, (predictRetryDist > 0) and lead or math.max(4, distanciaEfetiva() - 2), root.Position.Y - alturaRoot, "andar")
 			if fPosW then
