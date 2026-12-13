@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v97)
+-- PHANTOM HUB V1.0 (Testes v98)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v97",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v98",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -10525,6 +10525,7 @@ local VENDEDOR_POS = Vector3.new(5237, 192, -101) -- v46 (Testes): ponto exato d
 local GELADEIRA_POS = Vector3.new(5323, 253, -324) -- v87 (Testes): ponto exato do root p/ pegar ovo/milho (dado pelo usuario)
 local PRATELEIRA_POS = Vector3.new(5329, 253, -326) -- v87 (Testes): ponto exato do root em frente a popcorn (dado pelo usuario)
 local MILHO_POS = Vector3.new(5324, 253, -322) -- v92 (Testes): TP inicial do farm pipoca p/ pegar o milho (dado pelo usuario)
+local LIXO_POS = Vector3.new(5340, 253, -311) -- v98 (Testes): TP do lixo p/ comida queimada (dado pelo usuario)
 
 local farmOn = false
 local farmRodando = false
@@ -10646,6 +10647,21 @@ local function equiparPrato()
 	end
 end
 
+local function jogarNoLixo() -- v98 (Testes): so quando queima - TP lixo + remote {34} do usuario; ciclo recomeca
+	local map = workspace:FindFirstChild("Map")
+	local house1 = map and map:FindFirstChild("House")
+	local house2 = house1 and house1:FindFirstChild("House")
+	local chicken = house2 and house2:FindFirstChild("Chicken")
+	local trash = chicken and chicken:FindFirstChild("Trash")
+	local alvoLixo = nil
+	if trash then local okT, pivT = pcall(function() return trash:GetPivot().Position end); if okT then alvoLixo = pivT end end
+	irParaPonto(LIXO_POS, alvoLixo)
+	task.wait(0.35)
+	setFarmStatus("Jogando comida queimada no lixo...")
+	if trash then BlinkRemote:FireServer(buffer.fromstring(string.char(34)), {trash}) end -- v98: log do lixo (capturado pelo usuario)
+	task.wait(0.5)
+end
+
 local function venderOvo(rotuloItem) -- v81: rotulo p/ status (ovo/pipoca)
 	local npcs = workspace:FindFirstChild("NPCS")
 	local merchant = npcs and npcs:FindFirstChild("Merchant")
@@ -10725,12 +10741,13 @@ local function cicloFarm()
 		return true
 	end
 	if pan:GetAttribute("CanBeCollected") then
+		local queimouTopo = pan:GetAttribute("BurnedResult") == true -- v98: queimou?
 		irParaFogao(pan)
 		task.wait(0.35)
-		setFarmStatus("Coletando ovo pronto...")
+		setFarmStatus(queimouTopo and "Comida queimou..." or "Coletando ovo pronto...") -- v98
 		coletarPanela(pan)
 		task.wait(0.5)
-		if farmOn then venderOvo() end -- v46: vende e o ciclo recomeça
+		if queimouTopo then jogarNoLixo() elseif farmOn then venderOvo() end -- v98: queimou -> lixo e tenta de novo; senao vende
 		return true
 	end
 	if pan:GetAttribute("Busy") or pan:GetAttribute("Processing") then
@@ -10915,10 +10932,11 @@ local function cicloFarm()
 	if not farmOn then return false end
 	if pronto then
 		print("[FarmOvo] PRONTO apos " .. string.format("%.1f", os.clock() - t1) .. "s | CanBeCollected=" .. tostring(pan:GetAttribute("CanBeCollected")) .. " Processing=" .. tostring(pan:GetAttribute("Processing")) .. " Busy=" .. tostring(pan:GetAttribute("Busy")) .. " GUI=" .. tostring(prontoLabel and prontoLabel.Text or "sem-menu")) -- v61 log: qual sinal disparou
-		setFarmStatus("Coletando...")
+		local queimou = pan:GetAttribute("BurnedResult") == true -- v98: queimou?
+		setFarmStatus(queimou and "Comida queimou..." or "Coletando...") -- v98
 		coletarPanela(pan)
 		task.wait(0.5)
-		if farmOn then venderOvo() end -- v46: vende e o ciclo recomeça
+		if queimou then jogarNoLixo() elseif farmOn then venderOvo() end -- v98: queimou -> lixo e tenta de novo; senao vende
 	else
 		setFarmStatus("Cozimento nao concluiu (tenta de novo)...")
 	end
@@ -10999,13 +11017,14 @@ local function cicloPipoca() -- v86 (Testes): sequencia estrita 1 evento por vez
 		return true
 	end
 	if medPan:GetAttribute("CanBeCollected") then
+		local queimouMedTopo = medPan:GetAttribute("BurnedResult") == true -- v98: queimou?
 		irParaFogao(medPan)
 		task.wait(0.35)
-		setFarmStatus("Coletando pipoca pronta...")
+		setFarmStatus(queimouMedTopo and "Pipoca queimou..." or "Coletando pipoca pronta...") -- v98
 		coletarMedPan(medPan)
 		pipocaMilhoNaPanela = false; pipocaCaixaNaPanela = false -- v83: coletou, proximo ciclo recomeca do milho
 		task.wait(0.5)
-		if farmPipocaOn then venderOvo("pipoca") end
+		if queimouMedTopo then jogarNoLixo() elseif farmPipocaOn then venderOvo("pipoca") end -- v98: queimou -> lixo e tenta de novo; senao vende
 		return true
 	end
 	if medPan:GetAttribute("Processing") then -- v81: Busy sem Processing = ingrediente esperando na panela; continua colocando o proximo
@@ -11121,11 +11140,12 @@ local function cicloPipoca() -- v86 (Testes): sequencia estrita 1 evento por vez
 	end
 	if not farmPipocaOn then return false end
 	if pronto then
-		setFarmStatus("Coletando pipoca...")
+		local queimouMed = medPan:GetAttribute("BurnedResult") == true -- v98: queimou?
+		setFarmStatus(queimouMed and "Pipoca queimou..." or "Coletando pipoca...") -- v98
 		coletarMedPan(medPan)
 		pipocaMilhoNaPanela = false; pipocaCaixaNaPanela = false -- v83: coletou, recomeca do milho
 		task.wait(0.5)
-		if farmPipocaOn then venderOvo("pipoca") end
+		if queimouMed then jogarNoLixo() elseif farmPipocaOn then venderOvo("pipoca") end -- v98: queimou -> lixo e tenta de novo; senao vende
 	else
 		setFarmStatus("Pipoca nao concluiu (tenta de novo)...") -- v86: NAO reseta as etapas; proximo ciclo continua de onde parou (sem voltar pra geladeira)
 	end
