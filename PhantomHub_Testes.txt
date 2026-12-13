@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v34)
+-- PHANTOM HUB V1.0 (Testes v35)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v34",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v35",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -7550,7 +7550,7 @@ local ultimoVisivelAnel = nil -- v32: so repinta anel quando a visibilidade muda
 local ultimaCorMarcador = nil -- v32: so repinta marcador quando o estado muda
 local ultimoAlvoNome = ""
 local tempoArInicio = nil
-local VELOCIDADE_MIN_BURACO = 8 -- v12 (Testes): velocidade especifica p/ buraco andando (nem devagar, nem tap)
+local VELOCIDADE_MIN_BURACO = 3 -- v35 (Testes): lento tambem funciona (so acima de 3 sustentado; ponto ideal gateia a aplicacao)
 local tempoAndandoInicio = nil -- v12: exige andar continuo por 0,15s
 local tempoAndandoAlvo = nil
 
