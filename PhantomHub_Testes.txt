@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v71)
+-- PHANTOM HUB V1.0 (Testes v72)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v71",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v72",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -10776,7 +10776,13 @@ local function cicloFarm()
 		end
 		return nil
 	end
-	if janela then
+	-- v72 (Testes): remote direto PRIMEIRO com a instancia resolvida DEPOIS de abrir (teste do usuario: aberto pega na hora; fechado da toast)
+	if janela and farmOn then
+		local eggFresco = intoFridge:FindFirstChild("Egg") or eggInst -- v72: fresca pos-abertura (a resolvida antes de abrir esta fora da sessao)
+		BlinkRemote:FireServer(buffer.fromstring("x"), {eggFresco})
+		charEgg = esperarOvoNaMao(1.5)
+	end
+	if janela and not charEgg then
 		local labelOvo = nil
 		for _, dd in ipairs(janela:GetDescendants()) do
 			if (dd:IsA("TextLabel") or dd:IsA("TextButton")) and (dd.Text or ""):match("^%s*Ovo%s*$") then labelOvo = dd; break end -- v71: linha do Ovo na lista (fica abaixo da dobra)
@@ -10818,7 +10824,7 @@ local function cicloFarm()
 	end
 	if not charEgg and farmOn then
 		local eggFresco = intoFridge:FindFirstChild("Egg") or eggInst -- v71: instancia fresca apos abrir
-		BlinkRemote:FireServer(buffer.fromstring("x"), {eggFresco}) -- fallback remote direto
+		BlinkRemote:FireServer(buffer.fromstring("x"), {eggFresco}) -- v72: ultimo recurso remote direto
 		charEgg = esperarOvoNaMao(2)
 	end
 	if not farmOn then return false end
