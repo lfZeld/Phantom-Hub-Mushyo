@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v110)
+-- PHANTOM HUB V1.0 (Testes v109)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v110",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v109",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -10552,11 +10552,12 @@ create("UIStroke",farmPipocaToggle,{Color=purple,Thickness=1})
 local farmBoloToggle = button(farmPage,"FARM BOLO: OFF",8,142,302,36) -- v104 (Testes)
 farmBoloToggle.BackgroundColor3=Color3.fromRGB(155,45,55)
 create("UIStroke",farmBoloToggle,{Color=purple,Thickness=1})
-local farmStatus = nil -- v110: sem label de status na tela (pedido do usuario; so os botoes)
--- v110: TextWrapped removido junto com o label de status
--- v110: nota do farm removida (so os botoes)
+local farmStatus = label(farmPage,"Parado",8,184,302,40,12,white) -- v104: desceu p/ caber o toggle do bolo
+farmStatus.TextWrapped = true
+label(farmPage,"O farm da TP curto entre geladeira e panela (prompts por distancia).",8,226,302,28,11,muted).TextXAlignment=Enum.TextXAlignment.Center
 
-local function setFarmStatus(txt) -- v110: no-op (sem label na tela; chamadas dos loops ficam baratas)
+local function setFarmStatus(txt)
+	if farmStatus.Text ~= txt then farmStatus.Text = txt end
 end
 
 local function resolverRefs()
