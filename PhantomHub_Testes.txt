@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v65)
+-- PHANTOM HUB V1.0 (Testes v66)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v65",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v66",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -10726,7 +10726,29 @@ local function cicloFarm()
 		return true
 	end
 	irParaPonto(GELADEIRA_POS, fridge and fridge:GetPivot().Position) -- v48: ponto exato, sem atravessar a parede
-	task.wait(1) -- v65: posicao replicar pos-venda antes de disparar (evita 'not available')
+	task.wait(0.35)
+	-- v66: forca abrir a geladeira (sessao do servidor) antes de pegar; ovo esta la
+	local jaAberta = false
+	local pgFr = player:FindFirstChild("PlayerGui")
+	if pgFr then
+		for _, dd in ipairs(pgFr:GetDescendants()) do
+			if dd:IsA("TextLabel") and dd.Text == "Geladeira" and guiVisivelNaTela(dd) then jaAberta = true; break end
+		end
+	end
+	if not jaAberta then
+		local promptGel = nil
+		for _, dd in ipairs(fridge:GetDescendants()) do
+			if dd:IsA("ProximityPrompt") then promptGel = dd; break end
+		end
+		if promptGel then
+			if type(fireproximityprompt) == "function" then
+				pcall(fireproximityprompt, promptGel)
+			else
+				pcall(function() promptGel:InputHoldBegin(); task.wait(0.2); promptGel:InputHoldEnd() end)
+			end
+			task.wait(0.6)
+		end
+	end
 	setFarmStatus("Pegando ovo na geladeira...")
 	BlinkRemote:FireServer(buffer.fromstring("x"), {eggInst})
 	local t0 = os.clock()
@@ -10740,7 +10762,6 @@ local function cicloFarm()
 	if not farmOn then return false end
 	if not charEgg then
 		setFarmStatus("Nao pegou o ovo (tenta de novo)...")
-		task.wait(2.5) -- v65: respawn do ingrediente apos a venda; nao spamma o remote/toast
 		return true
 	end
 	irParaFogao(pan)
