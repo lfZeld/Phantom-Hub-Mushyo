@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v56)
+-- PHANTOM HUB V1.0 (Testes v57)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v56",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v57",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -10756,8 +10756,8 @@ local function acharLabelStatusUtensilios()
 	for _, dd in ipairs(pg:GetDescendants()) do
 		if dd:IsA("TextLabel") then
 			local t = dd.Text or ""
-			if string.find(t, "Pronto para desligar", 1, true) then return dd end
-			if not achouProcessando and string.find(t, "Processando", 1, true) then achouProcessando = dd end
+			if guiVisivelNaTela(dd) and string.find(t, "Pronto para desligar", 1, true) then return dd end -- v57: so label visivel conta
+			if not achouProcessando and guiVisivelNaTela(dd) and string.find(t, "Processando", 1, true) then achouProcessando = dd end -- v57
 		end
 	end
 	return achouProcessando
