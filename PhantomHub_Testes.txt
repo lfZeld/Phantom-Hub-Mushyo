@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v85)
+-- PHANTOM HUB V1.0 (Testes v86)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v85",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v86",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -10937,14 +10937,14 @@ local function coletarMedPan(medPan)
 	BlinkRemote:FireServer(buffer.fromstring(string.char(31, 34)), {medPan}) -- v81: coletar (capturado)
 end
 
-local function buscarItemMao(nome) -- v81: item na mao/mochila ou instancia nil (getnilinstances, igual captura do Cobalt)
+local function buscarItemMao(nome, permitirNil) -- v86: scan de getnilinstances so quando permitido (ping/client)
 	local char = player.Character
 	local item = char and char:FindFirstChild(nome)
 	if item then return item end
 	local bp = player:FindFirstChildOfClass("Backpack")
 	item = bp and bp:FindFirstChild(nome)
 	if item then return item end
-	if type(getnilinstances) == "function" then
+	if permitirNil and type(getnilinstances) == "function" then
 		local okNil, lista = pcall(getnilinstances)
 		if okNil and lista then
 			for _, o in ipairs(lista) do if o.Name == nome then return o end end
@@ -10955,12 +10955,24 @@ end
 
 local function esperarItemMao(nome, seg)
 	local t0 = os.clock()
+	local nPoll = 0
 	while farmPipocaOn and os.clock() - t0 < seg do
-		local item = buscarItemMao(nome)
+		nPoll = nPoll + 1
+		local item = buscarItemMao(nome, nPoll % 5 == 1) -- v86: nil-scan so a cada ~0.5s
 		if item then return item end
 		task.wait(0.1)
 	end
 	return nil
+end
+
+local function instanciaColocavel(nome, original) -- v86: a propria instancia pega no take (Parent nil/mao/mochila); senao busca na mao
+	if original then
+		local p = original.Parent
+		local char = player.Character
+		local bp = player:FindFirstChildOfClass("Backpack")
+		if p == nil or (char and p == char) or (bp and p == bp) then return original end
+	end
+	return buscarItemMao(nome, true)
 end
 
 local function abrirGeladeiraIgualOvo() -- v81: Door/Open imediato, sem cooldown (padrao aprovado no farm de ovo)
@@ -11003,7 +11015,7 @@ local function irParaPrateleira(caseInst) -- v85: TP ate a popcorn (pedido do us
 	if dxz > 2 then root.CFrame = CFrame.new(destino, Vector3.new(piv.X, destino.Y, piv.Z)) end
 end
 
-local function cicloPipoca() -- v81 (Testes)
+local function cicloPipoca() -- v86 (Testes): sequencia estrita 1 evento por vez (geladeira/milho -> panela -> popcorn -> panela -> processar)
 	local fridge, intoFridge, pan, medPan = resolverRefs()
 	if not medPan then
 		setFarmStatus("Aguardando panela media...")
@@ -11041,10 +11053,10 @@ local function cicloPipoca() -- v81 (Testes)
 	BlinkRemote:FireServer(buffer.fromstring("x"), {cornInst})
 	local milhoMao = esperarItemMao("Corn", 2)
 	if not farmPipocaOn then return false end
-	if not milhoMao then setFarmStatus("Nao pegou o milho (tenta de novo)..."); return true end
+	if not milhoMao then setFarmStatus("Nao pegou o milho (tenta de novo)..."); task.wait(1); return true end -- v86: backoff anti-spam de remote (ping)
 	irParaFogao(medPan)
 	task.wait(0.35)
-	milhoMao = buscarItemMao("Corn") or milhoMao
+	milhoMao = instanciaColocavel("Corn", cornInst) or milhoMao -- v86: mesma instancia do take (remote do usuario)
 	setFarmStatus("Colocando milho na panela media...")
 	BlinkRemote:FireServer(buffer.fromstring(string.char(28, 31)), {medPan, milhoMao}) -- v81: milho na Med Pan (capturado)
 	task.wait(0.4)
@@ -11067,10 +11079,10 @@ local function cicloPipoca() -- v81 (Testes)
 	BlinkRemote:FireServer(buffer.fromstring("x"), {caseInst}) -- v85: remote do Cobalt do usuario ({120} no GetChildren()[20]) apos o TP
 	local caixaMao = esperarItemMao("Popcorn Case", 2)
 	if not farmPipocaOn then return false end
-	if not caixaMao then setFarmStatus("Nao pegou a caixa (tenta de novo)..."); return true end
+	if not caixaMao then setFarmStatus("Nao pegou a caixa (tenta de novo)..."); task.wait(1); return true end -- v86: backoff anti-spam de remote (ping)
 	irParaFogao(medPan)
 	task.wait(0.35)
-	caixaMao = buscarItemMao("Popcorn Case") or caixaMao
+	caixaMao = instanciaColocavel("Popcorn Case", caseInst) or caixaMao -- v86: mesma instancia do take (GetChildren()[20])
 	setFarmStatus("Colocando caixa na panela media...")
 	BlinkRemote:FireServer(buffer.fromstring(string.char(28, 30)), {medPan, caixaMao}) -- v81: caixa na Med Pan (capturado)
 	task.wait(0.4)
@@ -11087,7 +11099,7 @@ local function cicloPipoca() -- v81 (Testes)
 		if medPan:GetAttribute("CanBeCollected") or medPan:GetAttribute("BurnedResult") then pronto = true; break end
 		if medPan:GetAttribute("Processing") then viuProcessing = true elseif viuProcessing then pronto = true; break end
 		if viuProcessing and os.clock() - tP > 20 then pronto = true; break end -- v81: fallback de tempo generoso (atributo e o sinal principal)
-		if os.clock() - tP > 4 and not viuProcessing and not medPan:GetAttribute("Busy") then break end -- v84: nao ligou = faltou ingrediente; timeout abaixo reseta as etapas
+		if os.clock() - tP > 4 and not viuProcessing and not medPan:GetAttribute("Busy") then break end -- v86: nao ligou = tenta processar de novo no proximo ciclo (sem voltar pra geladeira)
 		setFarmStatus("Estourando pipoca...")
 		if os.clock() - tP > 90 then break end
 		task.wait(0.1)
@@ -11100,7 +11112,7 @@ local function cicloPipoca() -- v81 (Testes)
 		task.wait(0.5)
 		if farmPipocaOn then venderOvo("pipoca") end
 	else
-		pipocaMilhoNaPanela = false; pipocaCaixaNaPanela = false; setFarmStatus("Pipoca nao concluiu (tenta de novo)...") -- v83: timeout reseta as etapas
+		setFarmStatus("Pipoca nao concluiu (tenta de novo)...") -- v86: NAO reseta as etapas; proximo ciclo continua de onde parou (sem voltar pra geladeira)
 	end
 	return true
 end
@@ -11113,7 +11125,7 @@ local function loopPipoca() -- v81 (Testes)
 			setFarmStatus("Erro no farm pipoca (vendo log)...")
 			warn("[FarmPipoca] erro ciclo: " .. tostring(err))
 		end
-		task.wait(0.5)
+		task.wait(1) -- v86: intervalo maior entre ciclos (ping)
 	end
 	farmPipocaRodando = false
 end
