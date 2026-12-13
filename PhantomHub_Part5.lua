@@ -43,6 +43,7 @@ do
 end
 
 local autoLigado = false
+local pincelEscondido = false
 local friendDetectLigado = false -- comeca DESLIGADO, liga no botao
 local mostrarRange = true
 local mostrarMarker = true
@@ -487,11 +488,13 @@ local function setAutoBrush(estado)
 	if autoLigado then
 		jaPintou = false
 		jaPintouVoo = false
+		pincelEscondido = false
 	end
 	atualizarTextoAutoBrush()
 	if not autoLigado then
 		for _, seg in ipairs(rangeSegs) do seg.Transparency = 1 end
 		if markerPart then markerPart.Transparency = 1 end
+		pincelEscondido = true
 	end
 end
 
@@ -850,9 +853,10 @@ connect(RunService.RenderStepped, function()
 	local meuChar = player.Character
 	local meuRoot = getRoot(meuChar)
 	if not autoLigado then
-		if markerPart and markerPart.Transparency ~= 1 then markerPart.Transparency = 1 end
-		for _, seg in ipairs(rangeSegs) do
-			if seg.Transparency ~= 1 then seg.Transparency = 1 end
+		if not pincelEscondido then
+			if markerPart then markerPart.Transparency = 1 end
+			for _, seg in ipairs(rangeSegs) do seg.Transparency = 1 end
+			pincelEscondido = true
 		end
 		return
 	end
