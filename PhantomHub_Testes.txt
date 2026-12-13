@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v53)
+-- PHANTOM HUB V1.0 (Testes v54)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v53",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v54",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -10708,14 +10708,22 @@ local function clicarBotaoGui(parcial)
 		end
 	end
 	if not botao then return false end
-	if type(firesignal) == "function" then
-		if pcall(firesignal, botao.Activated) then return true end
-		return pcall(firesignal, botao.MouseButton1Click)
-	elseif type(getconnections) == "function" then
+	-- v54: so dispara sinais que tem conexao (Activated vazio nao conta como clique)
+	if type(getconnections) == "function" then
 		local clicou = false
-		for _, conn in ipairs(getconnections(botao.Activated)) do if pcall(conn.Function) then clicou = true end end
-		if not clicou then for _, conn in ipairs(getconnections(botao.MouseButton1Click)) do if pcall(conn.Function) then clicou = true end end end
-		return clicou
+		for _, sig in ipairs({botao.Activated, botao.MouseButton1Click}) do
+			local conns = getconnections(sig)
+			if conns and #conns > 0 then
+				for _, conn in ipairs(conns) do if pcall(conn.Function) then clicou = true end end
+			end
+		end
+		if clicou then return true end
+	end
+	if type(firesignal) == "function" then
+		local okA = pcall(firesignal, botao.Activated)
+		task.wait(0.2)
+		if botao.Parent then pcall(firesignal, botao.MouseButton1Click) end
+		return okA
 	end
 	return false
 end
@@ -10825,6 +10833,8 @@ local function cicloFarm()
 		return primeiroPrompt
 	end
 	local function abrirUtensilios()
+		local lblJa = acharLabelStatusUtensilios() -- v54: menu ja aberto (manual ou do ciclo) nao redispara o prompt (toggle fecharia)
+		if lblJa then return lblJa end
 		local p = acharPromptUtensilios()
 		if p then
 			if type(fireproximityprompt) == "function" then
@@ -10888,7 +10898,7 @@ local function cicloFarm()
 		end
 		if prontoLabel and not painelUtensiliosVisivel(prontoLabel) and os.clock() - ultimaReabertura > 2 then -- v52: fechou sozinho -> reabre
 			ultimaReabertura = os.clock()
-			prontoLabel = abrirUtensilios()
+			prontoLabel = acharLabelStatusUtensilios() or abrirUtensilios() -- v54: se voce reabriu manual, so recacheia (nao dispara o prompt de novo)
 		end
 		if not prontoLabel and not tentouReabrir and os.clock() - t1 > 2 then -- v48: menu nao abriu na primeira, tenta de novo
 			tentouReabrir = true
