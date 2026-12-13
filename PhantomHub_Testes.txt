@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v37)
+-- PHANTOM HUB V1.0 (Testes v38)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v37",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v38",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -1455,6 +1455,7 @@ env.PhantomShared = S
 env.PhantomSelectTab = selectTab
 do
 -- YANG | JOGO DA VELHA V1.3 PRO
+print("[load] Velha") -- v38 diag
 -- Advanced Strategy Engine
 -- Minimax + Transposition Cache + Offensive Analysis
 
@@ -2932,6 +2933,7 @@ end
 -- TERCEIRO MODULO
  do
 -- YANG | AUTO PLAY 2.9.5
+print("[load] Bird") -- v38 diag
 -- Real Physics / Enhanced Safety
 
 local Players = game:GetService("Players")
@@ -3509,6 +3511,7 @@ S.birdPage.Destroying:Connect(cleanupBird)
 end
  do
 -- YANG AUTO SNAKE V1.0
+print("[load] Snake") -- v38 diag
 -- Smart Pathfinding
 
 local Players = game:GetService("Players")
@@ -4046,6 +4049,7 @@ print("[YANG] Auto Snake V1.0 carregado!")
 end
 
 do
+print("[load] Aim") -- v38 diag
 local Players = game:GetService("Players")
 local LocalPlayer = Players.LocalPlayer
 local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
@@ -6666,6 +6670,7 @@ do
 end
 
 -- PHANTOM | NO SPREAD / NO RECOIL
+print("[load] NoSpread") -- v38 diag
 do
     if env.PhantomSpreadCleanup then pcall(env.PhantomSpreadCleanup) end
     local features = {
@@ -6773,6 +6778,7 @@ do
 end
 -- ============================================================
 -- ADMIN DETECTION ESP (Mush Studio - Group Role ESP)
+print("[load] Admin") -- v38 diag
 -- Grupo: 34157675
 -- Adicionar no FINAL do Phantom Hub (depois do ultimo "end").
 -- Requer apenas insercoes no hub (nada e alterado/removido):
@@ -7450,6 +7456,7 @@ do
 end
 
 -- AUTO PINCEL - TOOL (aba nova, acima do Aim Lock) - v27 busca rapida de local valido
+print("[load] Pincel") -- v38 diag
 ;(function()
 local pincelPage = frame:FindFirstChild("AutoPincelPage")
 if env.YangPincelCleanup then pcall(env.YangPincelCleanup) end
@@ -8856,6 +8863,7 @@ end)()
 
 
 -- POOL TRAJECTORY (aba nova, indice 9) - guia real do jogo estendido, so na mira
+print("[load] Pool") -- v38 diag
 ;(function()
 -- Pool Trajectory v2 (do zero, so objetos identificados no Dex/dump)
 -- Branca: model Balls.White (PrimaryPart Color). Feltro: Model.Table.Cube.295.
@@ -9578,6 +9586,7 @@ end
 end)()
 
 ;(function()
+print("[load] Easter") -- v38 diag
 local easterPage = frame:FindFirstChild("EasterEggsPage")
 if not easterPage then return end
 if env.PhantomEasterCleanup then pcall(env.PhantomEasterCleanup) end
@@ -10003,6 +10012,7 @@ end)()
 
 ;(function()
 local welcomePage = frame:FindFirstChild("WelcomePage")
+print("[load] Welcome") -- v38 diag
 if not welcomePage then return end
 -- Boas-vindas: mensagem centralizada, gradiente e caixa de features
 local tituloW = label(welcomePage, "👋 Bem-vindo ao Phantom Hub", 8, 0, 302, 28, 20, purple)
