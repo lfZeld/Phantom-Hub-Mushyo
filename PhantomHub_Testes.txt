@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v118)
+-- PHANTOM HUB V1.0 (Testes v119)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v118",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v119",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -10558,7 +10558,7 @@ local VENDEDOR_POS = Vector3.new(5237, 192, -101) -- v46 (Testes): ponto exato d
 local GELADEIRA_POS = Vector3.new(5323, 253, -324) -- v87 (Testes): ponto exato do root p/ pegar ovo/milho (dado pelo usuario)
 local PRATELEIRA_POS = Vector3.new(5329, 253, -326) -- v87 (Testes): ponto exato do root em frente a popcorn (dado pelo usuario)
 local MILHO_POS = Vector3.new(5324, 253, -322) -- v92 (Testes): TP inicial do farm pipoca p/ pegar o milho (dado pelo usuario)
-local BOLO_POS = Vector3.new(5328, 253, -320) -- v104 (Testes): ponto parado do farm bolo entre mesa/geladeira/prateleira (dado pelo usuario)
+local BOLO_POS = Vector3.new(5328, 253, -321) -- v119 (Testes): ponto EXATO/fixo do farm bolo (dado pelo usuario)
 local LIXO_POS = Vector3.new(5340, 253, -311) -- v98 (Testes): TP do lixo p/ comida queimada (dado pelo usuario)
 
 local farmOn = false
@@ -11291,13 +11291,18 @@ local function cicloBolo()
 	local charP = player.Character -- v116: TP 1x ao voltar pro ponto; parado nao repete todo ciclo
 	local rootP = charP and charP:FindFirstChild("HumanoidRootPart")
 	if rootP and Vector3.new(rootP.Position.X - BOLO_POS.X, 0, rootP.Position.Z - BOLO_POS.Z).Magnitude > 2 then irParaPonto(BOLO_POS, mixTable:GetPivot().Position) end -- v116: so TP se estiver longe do ponto parado
-	if mixTable:GetAttribute("CanBeCollected") then -- v118: bolo pronto na mesa -> coleta PRIMEIRO (antes de qualquer ingrediente)
+	if mixTable:GetAttribute("CanBeCollected") then -- v118/v119: bolo pronto -> coleta PRIMEIRO, com scan ate o bolo vir pra mao
 		setFarmStatus("Coletando bolo...")
-		BlinkRemote:FireServer(buffer.fromstring(string.char(31, 131)), {mixTable}) -- v118: coletar (usuario)
-		task.wait(0.6)
+		local tCol = os.clock()
+		while farmBoloOn and not temPratoNaMao() and os.clock() - tCol < 12 do -- v119: redispara coletar ate pegar (nao segue pra ingrediente sem o bolo)
+			BlinkRemote:FireServer(buffer.fromstring(string.char(31, 131)), {mixTable}) -- v119: coletar (usuario)
+			task.wait(1)
+		end
+		if not farmBoloOn then return false end
+		if not temPratoNaMao() then setFarmStatus("Bolo nao veio pra mao (tenta de novo)..."); return true end -- v119: mantem etapas; proximo ciclo coleta de novo
 		boloProcessando = false
-		venderOvo("bolo") -- v118: vendedor ate vender e voltar
-		for k in pairs(boloFeitos) do boloFeitos[k] = nil end -- v118: recomeca do ovo
+		venderOvo("bolo") -- v119: vendedor ate vender e voltar
+		for k in pairs(boloFeitos) do boloFeitos[k] = nil end -- v119: recomeca do ovo
 		return true
 	end
 	local function pegarAtePegar(inst, nome) -- v104: scan ate pegar de verdade (companion do farm pipoca)
