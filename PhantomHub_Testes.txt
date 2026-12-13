@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v40)
+-- PHANTOM HUB V1.0 (Testes v41)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v40",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v41",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -330,7 +330,7 @@ connect(UIS.InputEnded,function(input)
  if input==menuDrag then menuDrag=nil end
 end)
 connect(UIS.WindowFocusReleased,function() menuDrag=nil end)
-local sidebar=create("ScrollingFrame",frame,{Position=UDim2.fromOffset(10,52),Size=UDim2.fromOffset(142,254),BackgroundColor3=Color3.fromRGB(22,22,30),BorderSizePixel=0,CanvasSize=UDim2.fromOffset(0,470) -- v36: aba Farm Ovos,ScrollBarThickness=4,ScrollingEnabled=true,ElasticBehavior=Enum.ElasticBehavior.WhenScrollable})
+local sidebar=create("ScrollingFrame",frame,{Position=UDim2.fromOffset(10,52),Size=UDim2.fromOffset(142,254),BackgroundColor3=Color3.fromRGB(22,22,30),BorderSizePixel=0,CanvasSize=UDim2.fromOffset(0,470),ScrollBarThickness=4,ScrollingEnabled=true,ElasticBehavior=Enum.ElasticBehavior.WhenScrollable})
 round(sidebar,8)
 label(sidebar,"GAMES",12,5,120,22,11,muted)
 S.page=create("Frame",frame,{Position=UDim2.fromOffset(162,52),Size=UDim2.fromOffset(318,333),BackgroundTransparency=1})
