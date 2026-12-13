@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v92)
+-- PHANTOM HUB V1.0 (Testes v93)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v92",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v93",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -10927,7 +10927,9 @@ end
 
 -- v81 (Testes): FARM PIPOCA - milho (geladeira) + caixa (prateleira) 1 por 1 na Med Pan; remotes capturados pelo usuario
 local function coletarMedPan(medPan)
-	BlinkRemote:FireServer(buffer.fromstring(string.char(30, 33)), {medPan}) -- v81: desligar (capturado)
+	BlinkRemote:FireServer(buffer.fromstring(string.char(30, 8)), {medPan}) -- v93: DESLIGAR a Med Pan (remote do usuario)
+	task.wait(0.25)
+	BlinkRemote:FireServer(buffer.fromstring(string.char(30, 33)), {medPan}) -- v93: passo pos-desligar (capturado antes)
 	task.wait(0.25)
 	local tCab = os.clock()
 	while farmPipocaOn and os.clock() - tCab < 3 do
