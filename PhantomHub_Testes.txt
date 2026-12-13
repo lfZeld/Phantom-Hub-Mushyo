@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v101)
+-- PHANTOM HUB V1.0 (Testes v102)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v101",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v102",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -10686,6 +10686,7 @@ local function jogarNoLixo() -- v100 (Testes): TP+remote SO com o Burned Dish na
 	local house2 = house1 and house1:FindFirstChild("House")
 	local chicken = house2 and house2:FindFirstChild("Chicken")
 	local trash = chicken and chicken:FindFirstChild("Trash")
+	if not trash and chicken then for _, d in ipairs(chicken:GetDescendants()) do if d.Name == "Trash" then trash = d; break end end end -- v102: fallback recursivo
 	local alvoLixo = nil
 	if trash then local okT, pivT = pcall(function() return trash:GetPivot().Position end); if okT then alvoLixo = pivT end end
 	irParaPonto(LIXO_POS, alvoLixo) -- v99: PRIMEIRO o TP pro lixo
@@ -10697,8 +10698,15 @@ local function jogarNoLixo() -- v100 (Testes): TP+remote SO com o Burned Dish na
 		task.wait(0.1)
 	end
 	setFarmStatus("Jogando comida queimada no lixo...")
-	if trash then BlinkRemote:FireServer(buffer.fromstring(string.char(34)), {trash}) end -- v98: log do lixo (capturado pelo usuario)
-	task.wait(0.5)
+	task.wait(0.8) -- v102: deixa a posicao do TP replicar pro servidor antes do remote
+	if trash then
+		for tentativaLixo = 1, 3 do -- v102: dispara e confere a mao ate jogar de verdade
+			BlinkRemote:FireServer(buffer.fromstring(string.char(34)), {trash}) -- v102: remote do lixo do usuario, assim que chegou no ponto
+			task.wait(0.6)
+			if not temBurnedDishNaMao() then break end -- v102: saiu da mao = jogou fora
+		end
+	end
+	task.wait(0.3)
 end
 
 local function venderOvo(rotuloItem) -- v81: rotulo p/ status (ovo/pipoca)
