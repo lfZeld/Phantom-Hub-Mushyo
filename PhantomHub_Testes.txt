@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v42)
+-- PHANTOM HUB V1.0 (Testes v43)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v42",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v43",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -10519,6 +10519,7 @@ if env.YangFarmCleanup then pcall(env.YangFarmCleanup) end
 local Players = game:GetService("Players")
 local player = Players.LocalPlayer
 local BlinkRemote = game:GetService("ReplicatedStorage"):WaitForChild("BLINK_RELIABLE_REMOTE", 10)
+local FOGAO_POS = Vector3.new(5327, 253, -313) -- v43 (Testes): posicao do root em frente ao fogao/panela (dada pelo usuario)
 
 local farmOn = false
 local farmRodando = false
@@ -10562,6 +10563,21 @@ local function irParaEstacao(modelo)
 	end
 end
 
+local function irParaFogao(pan)
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	if not root then return end
+	local dxz = Vector3.new(root.Position.X - FOGAO_POS.X, 0, root.Position.Z - FOGAO_POS.Z).Magnitude
+	if dxz > 4 then
+		local alvoLook = FOGAO_POS
+		if pan then
+			local piv = pan:GetPivot().Position
+			alvoLook = Vector3.new(piv.X, FOGAO_POS.Y, piv.Z)
+		end
+		root.CFrame = CFrame.new(FOGAO_POS, alvoLook)
+	end
+end
+
 local function coletarPanela(pan)
 	-- v42: 30,7 = desligar (imediato ao pronto); 31,8 = coletar logo apos
 	BlinkRemote:FireServer(buffer.fromstring(string.char(30, 7)), {pan})
@@ -10576,7 +10592,7 @@ local function cicloFarm()
 		return true
 	end
 	if pan:GetAttribute("CanBeCollected") then
-		irParaEstacao(pan)
+		irParaFogao(pan)
 		task.wait(0.35)
 		setFarmStatus("Coletando ovo pronto...")
 		coletarPanela(pan)
@@ -10609,7 +10625,7 @@ local function cicloFarm()
 		setFarmStatus("Nao pegou o ovo (tenta de novo)...")
 		return true
 	end
-	irParaEstacao(pan)
+	irParaFogao(pan)
 	task.wait(0.35)
 	local char2 = player.Character
 	charEgg = (char2 and char2:FindFirstChild("Egg")) or charEgg
