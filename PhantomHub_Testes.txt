@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v86)
+-- PHANTOM HUB V1.0 (Testes v87)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v86",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v87",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -10522,7 +10522,8 @@ local BlinkRemote = game:GetService("ReplicatedStorage"):WaitForChild("BLINK_REL
 local FOGAO_POS = Vector3.new(5327, 253, -313) -- v43 (Testes): posicao do root em frente ao fogao/panela (dada pelo usuario)
 local DESLIGAR_POS = Vector3.new(5329, 253, -313) -- v46 (Testes): ponto parado ao desligar o farm (dado pelo usuario)
 local VENDEDOR_POS = Vector3.new(5237, 192, -101) -- v46 (Testes): ponto exato do root em frente ao comerciante (dado pelo usuario)
-local GELADEIRA_POS = Vector3.new(5325, 253, -322) -- v48 (Testes): ponto exato do root em frente a geladeira (dado pelo usuario; o pivot atravessava a parede)
+local GELADEIRA_POS = Vector3.new(5323, 253, -324) -- v87 (Testes): ponto exato do root p/ pegar ovo/milho (dado pelo usuario)
+local PRATELEIRA_POS = Vector3.new(5329, 253, -326) -- v87 (Testes): ponto exato do root em frente a popcorn (dado pelo usuario)
 
 local farmOn = false
 local farmRodando = false
@@ -10742,7 +10743,7 @@ local function cicloFarm()
 		setFarmStatus("Aguardando ovo na geladeira...")
 		return true
 	end
-	irParaPonto(GELADEIRA_POS, fridge and fridge:GetPivot().Position) -- v48: ponto exato, sem atravessar a parede
+	irParaPonto(GELADEIRA_POS, fridge and fridge:GetPivot().Position) -- v87: TP exato do ovo (5323,253,-324)
 	task.wait(0.35)
 	-- v80 (Testes): volta ao comportamento da v78 (aprovado pelo usuario): abre e dispara o remote no mesmo instante, sem cooldown; clique so de fallback
 	local function esperarEgg(seg)
@@ -10975,15 +10976,6 @@ local function instanciaColocavel(nome, original) -- v86: a propria instancia pe
 	return buscarItemMao(nome, true)
 end
 
-local function abrirGeladeiraIgualOvo() -- v81: Door/Open imediato, sem cooldown (padrao aprovado no farm de ovo)
-	local evRemote = nil
-	do
-		local mods = game:GetService("ReplicatedStorage"):FindFirstChild("Modules")
-		local evts = mods and mods:FindFirstChild("Events")
-		evRemote = evts and evts:FindFirstChild("RemoteEvent")
-	end
-	if evRemote then pcall(function() evRemote:FireServer("Door", "RefrigeratorDoor", "Open") end) end
-end
 
 local function andarAte(pos) -- v84 (Testes): anda ate o ponto (sem TP), igual manual
 	local char = player.Character
@@ -11000,19 +10992,17 @@ local function andarAte(pos) -- v84 (Testes): anda ate o ponto (sem TP), igual m
 	end
 end
 
-local function irParaPrateleira(caseInst) -- v85: TP ate a popcorn (pedido do usuario)
-	if not caseInst then return end
-	local okP, piv = pcall(function() return caseInst:GetPivot().Position end)
-	if not okP or not piv then return end
+local function irParaPrateleira(caseInst) -- v87: TP exato ate a popcorn (ponto ditado pelo usuario); depois o remote pega
 	local char = player.Character
 	local root = char and char:FindFirstChild("HumanoidRootPart")
 	if not root then return end
-	local dir = Vector3.new(root.Position.X - piv.X, 0, root.Position.Z - piv.Z)
-	if dir.Magnitude < 0.1 then dir = Vector3.new(0, 0, 1) end
-	dir = dir.Unit
-	local destino = piv + dir * 4.5 + Vector3.new(0, 2, 0) -- v85: TP ate a popcorn
-	local dxz = Vector3.new(root.Position.X - destino.X, 0, root.Position.Z - destino.Z).Magnitude
-	if dxz > 2 then root.CFrame = CFrame.new(destino, Vector3.new(piv.X, destino.Y, piv.Z)) end
+	local alvoLook = PRATELEIRA_POS
+	if caseInst then
+		local okP, piv = pcall(function() return caseInst:GetPivot().Position end)
+		if okP and piv then alvoLook = Vector3.new(piv.X, PRATELEIRA_POS.Y, piv.Z) end
+	end
+	local dxz = Vector3.new(root.Position.X - PRATELEIRA_POS.X, 0, root.Position.Z - PRATELEIRA_POS.Z).Magnitude
+	if dxz > 2 then root.CFrame = CFrame.new(PRATELEIRA_POS, alvoLook) end -- v87: TP nesse local, sem calculo de pivot
 end
 
 local function cicloPipoca() -- v86 (Testes): sequencia estrita 1 evento por vez (geladeira/milho -> panela -> popcorn -> panela -> processar)
@@ -11046,11 +11036,10 @@ local function cicloPipoca() -- v86 (Testes): sequencia estrita 1 evento por vez
 		setFarmStatus("Aguardando milho na geladeira...")
 		return true
 	end
-	andarAte(GELADEIRA_POS) -- v84: anda ate a geladeira (sem TP ate aqui)
-	abrirGeladeiraIgualOvo()
-	cornInst = intoFridge:FindFirstChild("Corn") or cornInst -- v81: fresco pos-abertura, mesma hora
+	andarAte(GELADEIRA_POS) -- v87: anda ate a geladeira (sem TP ate aqui)
+	cornInst = intoFridge:FindFirstChild("Corn") or cornInst -- v87: fresco, SEM abrir a geladeira
 	setFarmStatus("Pegando milho na geladeira...")
-	BlinkRemote:FireServer(buffer.fromstring("x"), {cornInst})
+	BlinkRemote:FireServer(buffer.fromstring("x"), {cornInst}) -- v87: remote do milho sem abrir (pedido do usuario)
 	local milhoMao = esperarItemMao("Corn", 2)
 	if not farmPipocaOn then return false end
 	if not milhoMao then setFarmStatus("Nao pegou o milho (tenta de novo)..."); task.wait(1); return true end -- v86: backoff anti-spam de remote (ping)
