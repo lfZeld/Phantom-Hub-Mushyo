@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v105)
+-- PHANTOM HUB V1.0 (Testes v106)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v105",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v106",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -10535,6 +10535,8 @@ local farmPipocaRodando = false -- v81 (Testes)
 local farmBoloOn = false -- v104 (Testes)
 local farmBoloRodando = false -- v104 (Testes)
 local boloFeitos = {} -- v104 (Testes): ingredientes ja colocados na mesa (memoria entre ciclos)
+local boloProcessando = false -- v106 (Testes): processar ja disparado
+local boloProcessandoDesde = 0 -- v106 (Testes)
 local pipocaMilhoNaPanela = false -- v83 (Testes): etapa milho concluida (memoria entre ciclos)
 local pipocaCaixaNaPanela = false -- v83 (Testes): etapa caixa concluida
 
@@ -11299,21 +11301,38 @@ local function cicloBolo()
 			boloFeitos[ing.nome] = true -- v104: etapa feita; ciclos seguintes NAO recolocam
 		end
 	end
-	-- todos colocados: bolo na mao -> vendedor; vendeu -> reseta etapas e repete (pedido do usuario)
-	if temPratoNaMao() then -- v105: bolo pronto em maos
-		venderOvo("bolo") -- v105: TP vendedor, fica ate vender, volta pro fogao
-		for k in pairs(boloFeitos) do boloFeitos[k] = nil end -- v105: proximo ciclo recoloca tudo
+	-- todos colocados: processar (2 remotes do usuario) -> coletar -> vendedor; vendeu -> reseta e repete
+	if temPratoNaMao() then -- v106: bolo pronto em maos
+		venderOvo("bolo") -- v106: TP vendedor, fica ate vender, volta pro fogao
+		for k in pairs(boloFeitos) do boloFeitos[k] = nil end -- v106: proximo ciclo recoloca tudo
+		boloProcessando = false
 		return true
 	end
-	if mixTable:GetAttribute("CanBeCollected") then
-		setFarmStatus("Bolo pronto na mesa (coletar pendente)...")
+	if not boloProcessando then -- v106: dispara os 2 remotes de processar, na ordem capturada
+		setFarmStatus("Processando bolo...")
+		BlinkRemote:FireServer(buffer.fromstring(string.char(29, 130)), {mixTable}) -- v106: log 1 do processar (usuario)
+		task.wait(0.3)
+		BlinkRemote:FireServer(buffer.fromstring(string.char(35)), {mixTable}) -- v106: log 2 do processar (usuario)
+		boloProcessando = true
+		boloProcessandoDesde = os.clock()
+		return true
+	end
+	if mixTable:GetAttribute("CanBeCollected") or mixTable:GetAttribute("BurnedResult") then -- v106: pronto -> coleta
+		local queimouBolo = mixTable:GetAttribute("BurnedResult") == true -- v106: queimou?
+		setFarmStatus(queimouBolo and "Bolo queimou..." or "Coletando bolo...") -- v106
+		BlinkRemote:FireServer(buffer.fromstring(string.char(31, 131)), {mixTable}) -- v106: coletar (usuario)
+		task.wait(0.6)
+		boloProcessando = false
+		if queimouBolo then jogarNoLixo() else venderOvo("bolo") end -- v106: queimou -> lixo; senao vende no vendedor ate vender
+		for k in pairs(boloFeitos) do boloFeitos[k] = nil end -- v106: recomeca do ovo
 		return true
 	end
 	if mixTable:GetAttribute("Processing") or mixTable:GetAttribute("Busy") then
 		setFarmStatus("Misturando bolo...")
 		return true
 	end
-	setFarmStatus("Bolo montado - aguardando misturar/coletar...")
+	if os.clock() - boloProcessandoDesde > 6 then boloProcessando = false end -- v106: nao ligou -> redispara o processar no proximo ciclo
+	setFarmStatus("Bolo montado - aguardando processar...")
 	return true
 end
 
@@ -11385,6 +11404,7 @@ connect(farmBoloToggle.Activated, function() -- v104 (Testes)
 			task.spawn(loopBolo)
 		elseif not farmBoloOn then
 			for k in pairs(boloFeitos) do boloFeitos[k] = nil end -- v104: reset das etapas
+			boloProcessando = false -- v106
 			setFarmStatus("Parado")
 			irParaPonto(DESLIGAR_POS)
 		end
