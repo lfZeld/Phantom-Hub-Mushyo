@@ -13,6 +13,7 @@ local red = S.red
 local muted = S.muted
 local TweenService = S.TweenService
 local Players = S.Players
+local player = S.player
 -- PHANTOM | NO SPREAD / NO RECOIL
 do
     if env.PhantomSpreadCleanup then pcall(env.PhantomSpreadCleanup) end
