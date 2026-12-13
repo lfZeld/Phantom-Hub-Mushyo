@@ -11319,6 +11319,8 @@ local function cicloBolo()
 		{nome = "Milk", rotulo = "leite", colocar = 121, buscar = function() return intoFridgeB:FindFirstChild("Milk") end},
 		{nome = "Chocolate", rotulo = "chocolate", colocar = 126, buscar = function() return intoFridgeB:FindFirstChild("Chocolate") end},
 	}
+	local dispIng = mixTable:FindFirstChild("DisplayedIngredients", true) or mixTable -- v117: ressincroniza pelas pecas exibidas na mesa (flags nao dessincronizam da mesa real)
+	for _, ing in ipairs(ingredientesBolo) do boloFeitos[ing.nome] = dispIng:FindFirstChild(ing.nome) ~= nil or dispIng:FindFirstChild(ing.nome, true) ~= nil end -- v117: so conta como colocado o que esta exibido
 	for _, ing in ipairs(ingredientesBolo) do
 		if not boloFeitos[ing.nome] then
 			if not farmBoloOn then return false end
