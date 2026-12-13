@@ -1383,8 +1383,9 @@ local function selectTab(which)
     welcomePage.Visible=which==11
     activeHeight=(which==3 or which==7 or which==8) and 605 or (which==6 and 652 or (which==2 and 545 or (which==1 and 427 or 390)))
     local vpHub = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
-    local largHub = math.max(300, math.min(frame:GetAttribute("HubWidth") or 490, vpHub.X * 0.94))
-    local altHub = math.clamp(math.min(activeHeight, vpHub.Y * 0.92), 280, activeHeight)
+    local ehTouch = UIS.TouchEnabled
+    local largHub = math.max(ehTouch and 260 or 300, math.min(frame:GetAttribute("HubWidth") or 490, vpHub.X * (ehTouch and 0.72 or 0.94)))
+    local altHub = math.clamp(math.min(activeHeight, vpHub.Y * (ehTouch and 0.72 or 0.92)), ehTouch and 240 or 280, activeHeight)
     local tamAnt = frame.Size
     local estavaCentrada = frame.Position.X.Offset == -tamAnt.X.Offset / 2 and frame.Position.Y.Offset == -tamAnt.Y.Offset / 2
     frame.Size=UDim2.fromOffset(largHub,altHub)
