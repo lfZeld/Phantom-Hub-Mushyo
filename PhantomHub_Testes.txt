@@ -7645,11 +7645,15 @@ end
 local function cabeBuracoBase(char, pos, normal, inst, yRef, modo)
 	local okC, motivoC = podeColocarBuraco(pos, normal, inst, yRef, modo)
 	if not okC then return false, motivoC end
+	-- deteccao v7 (Testes): bordas a partir do chao esperado (yRef);
+	-- se o centro caiu num vao (fresta da ponte), as bordas vem do deck
+	-- e a diferenca de altura reprova o ponto em vez de pintar embaixo.
+	local origemBordaY = math.max(pos.Y, yRef or pos.Y) + 5
 	for i = 1, 4 do
 		local a = (i - 1) * math.pi / 2
 		local sx = pos.X + math.cos(a) * HOLE_RADIUS
 		local sz = pos.Z + math.sin(a) * HOLE_RADIUS
-		local sPos, sNormal, sInst = getGroundAt(char, Vector3.new(sx, pos.Y + 5, sz))
+		local sPos, sNormal, sInst = getGroundAt(char, Vector3.new(sx, origemBordaY, sz))
 		if not sPos then return false, "buraco nao cabe (borda)" end
 		if math.abs(sPos.Y - pos.Y) > 1.5 then return false, "buraco nao cabe (borda)" end
 		local okS = podeColocarBuraco(sPos, sNormal, sInst, pos.Y, modo)
@@ -7661,10 +7665,17 @@ end
 local cabeCache = {}
 local cabeCacheQtd = 0
 local function cabeBuraco(char, pos, normal, inst, yRef, modo)
-	-- deteccao v6 (Testes): sem validacao local de centro/borda.
-	-- Nao fica vermelho e nao pula o ponto: o loop espama
-	-- pintarPosicao (no cooldown) ate o servidor aceitar o buraco.
-	return true, "ok"
+	local chave = math.floor(pos.X) .. "," .. math.floor(pos.Z) .. "," .. math.floor(pos.Y) .. "," .. tostring(modo)
+	local c = cabeCache[chave]
+	if c and os.clock() - c.tempo < 0.3 then return c.ok, c.motivo end
+	local ok, motivo = cabeBuracoBase(char, pos, normal, inst, yRef, modo)
+	cabeCacheQtd = cabeCacheQtd + 1
+	if cabeCacheQtd > 400 then
+		table.clear(cabeCache)
+		cabeCacheQtd = 0
+	end
+	cabeCache[chave] = { tempo = os.clock(), ok = ok, motivo = motivo }
+	return ok, motivo
 end
 
 local function distXZ(a, b)
@@ -8394,7 +8405,7 @@ connect(RunService.RenderStepped, function()
 			ultimoFitPos = pontoMostrar
 			ultimoFitCheck = os.clock()
 		end
-		markerPart.Color = fitCache and Color3.fromRGB(0, 255, 140) or Color3.fromRGB(255, 60, 60)
+		markerPart.Color = fitCache and Color3.fromRGB(0, 255, 140) or Color3.fromRGB(255, 190, 60) -- v7: amarelo = sem encaixe aqui (busca vizinhao/fallback espama no previsto)
 		markerPart.Transparency = (mostrarMarker and autoLigado) and (fitCache and 0.82 or 0.78) or 1
 	end
 
@@ -8419,7 +8430,12 @@ connect(RunService.RenderStepped, function()
 					if pintarPosicao(fPosF, fNormalF, "Voo ajustado de " .. alvo.Name, root, "pulo") then jaPintouVoo = true end
 				end)
 			else
-				setStatus("Chao do voo invalido: " .. motivoFly)
+				-- v7 fallback: sem encaixe, espama no previsto ate o servidor aceitar
+				ultimoPaint = os.clock()
+				setStatus("Voo sem encaixe - espamando no previsto!")
+				task.spawn(function()
+					if pintarPosicao(flyPos, flyNormal, "Voo fallback de " .. alvo.Name, root, "pulo") then jaPintouVoo = true end
+				end)
 			end
 		else
 			ultimoPaint = os.clock()
@@ -8451,7 +8467,12 @@ connect(RunService.RenderStepped, function()
 					if pintarPosicao(fPosP, fNormalP, "Pouso ajustado de " .. alvo.Name, root, "pulo") then jaPintou = true end
 				end)
 			else
-				setStatus("Pouso em estrutura invalida: " .. motivoPred)
+				-- v7 fallback: sem encaixe, espama no pouso previsto ate o servidor aceitar
+				ultimoPaint = os.clock()
+				setStatus("Pouso sem encaixe - espamando no previsto!")
+				task.spawn(function()
+					if pintarPosicao(predPos, predNormal, "Pouso fallback de " .. alvo.Name, root, "pulo") then jaPintou = true end
+				end)
 			end
 		elseif predicaoLigada and (predictRetryDist > 0 or (distPontoAlvo < distanciaEfetiva() and dist3DPonto < 12)) then
 			-- Recusa anterior ou pouso perto: recalcula a partir da distancia que
@@ -8483,7 +8504,16 @@ connect(RunService.RenderStepped, function()
 						if pintarPosicao(fPosL, fNormalL, "Limite ajustado de " .. alvo.Name, root, "andar") then jaPintou = true end
 					end)
 				else
-					setStatus("Limite invalido: " .. tostring(motivoLim))
+					-- v7 fallback: sem encaixe, espama no limite previsto se dentro do alcance
+					if distVoceLimite <= ALCANCE_MAX then
+						ultimoPaint = os.clock()
+						setStatus("Limite sem encaixe - espamando no previsto!")
+						task.spawn(function()
+							if pintarPosicao(limitePos, limiteNormal, "Limite fallback de " .. alvo.Name, root, "andar") then jaPintou = true end
+						end)
+					else
+						setStatus("Limite invalido: " .. tostring(motivoLim))
+					end
 				end
 			end
 		else
@@ -8510,8 +8540,7 @@ connect(RunService.RenderStepped, function()
 			setStatus("Frente longe de voce (" .. math.floor(distVocePonto) .. " studs)")
 		elseif os.clock() - ultimoPaint < (env.PhantomNoCooldown and 0.1 or cooldowns[cooldownIdx]) then
 			setStatus("Cooldown... (" .. alvo.Name .. " andando)")
-		elseif not okAhead then
-			setStatus("Frente em estrutura invalida: " .. motivoAhead)
+		-- v7: sem encaixe (okAhead falso e busca vizinha falhou), fallback espama em aheadPos
 		elseif ultimoPaintPos and (paintPos - ultimoPaintPos).Magnitude <= 6 then
 			setStatus(alvo.Name .. " andando - buraco ja na frente")
 		else
