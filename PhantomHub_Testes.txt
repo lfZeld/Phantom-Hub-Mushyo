@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v51)
+-- PHANTOM HUB V1.0 (Testes v52)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v51",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v52",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -10720,6 +10720,16 @@ local function acharLabelStatusUtensilios()
 	return achouProcessando
 end
 
+local function painelUtensiliosVisivel(lbl) -- v52: painel fechou sozinho -> label stale nao detecta o pronto
+	if not lbl or not lbl.Parent then return false end
+	local o = lbl
+	while o and o:IsA("GuiObject") do
+		if o.Visible == false then return false end
+		o = o.Parent
+	end
+	return true
+end
+
 local function cicloFarm()
 	local fridge, intoFridge, pan = resolverRefs()
 	if not pan or not intoFridge then
@@ -10839,6 +10849,7 @@ local function cicloFarm()
 	local pronto = false
 	local tentouReligar = false
 	local tentouReabrir = false -- v48: reabre Utensilios se o label nao apareceu
+	local ultimaReabertura = 0 -- v52: throttle da reabertura do painel
 	local viuProcessing = false -- v42: pronto tambem quando o Processing cai apos ter ligado
 	while farmOn do
 		if pan:GetAttribute("CanBeCollected") or pan:GetAttribute("BurnedResult") then
@@ -10848,6 +10859,10 @@ local function cicloFarm()
 		if prontoLabel and string.find(prontoLabel.Text or "", "Pronto para desligar", 1, true) then
 			pronto = true -- v47: botao Desligar apareceu -> desligar agora, antes de queimar
 			break
+		end
+		if prontoLabel and not painelUtensiliosVisivel(prontoLabel) and os.clock() - ultimaReabertura > 2 then -- v52: fechou sozinho -> reabre
+			ultimaReabertura = os.clock()
+			prontoLabel = abrirUtensilios()
 		end
 		if not prontoLabel and not tentouReabrir and os.clock() - t1 > 2 then -- v48: menu nao abriu na primeira, tenta de novo
 			tentouReabrir = true
