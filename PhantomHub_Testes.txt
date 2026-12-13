@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v90)
+-- PHANTOM HUB V1.0 (Testes v91)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v90",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v91",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -10560,14 +10560,12 @@ local function resolverRefs()
 	local cookware = mesa and mesa:FindFirstChild("Cookware")
 	local pan = cookware and cookware:FindFirstChild("Pan")
 	local medPan = cookware and cookware:FindFirstChild("Med Pan") -- v81 (Testes)
-	local popcornCase = nil -- v85 (Testes): instancia EXATA do Cobalt do usuario (INTERACTIVE:GetChildren()[20])
-	local interativoRefs = nil
-	if chicken then
-		for _, d in ipairs(chicken:GetDescendants()) do if d.Name == "INTERACTIVE" then interativoRefs = d; break end end
-	end
+	local popcornCase = nil -- v91 (Testes): caminho EXATO do Cobalt (Chicken.Cabine.INTERACTIVE:GetChildren()[20]); nada de varrer descendentes
+	local cabineRefs = chicken and chicken:FindFirstChild("Cabine")
+	local interativoRefs = cabineRefs and cabineRefs:FindFirstChild("INTERACTIVE")
 	if interativoRefs then
-		local cand20 = interativoRefs:GetChildren()[20] -- v85: o mesmo indice do clique manual que pegou na hora
-		if cand20 and cand20.Name == "Popcorn Case" then popcornCase = cand20 else popcornCase = interativoRefs:FindFirstChild("Popcorn Case") end
+		local cand20 = interativoRefs:GetChildren()[20] -- v91: mesmo indice do clique manual que pegou na hora
+		if cand20 and cand20.Name == "Popcorn Case" then popcornCase = cand20 else popcornCase = interativoRefs:FindFirstChild("Popcorn Case") end -- v91: fallback SO dentro deste INTERACTIVE
 	end
 	return fridge, intoFridge, pan, medPan, popcornCase
 end
@@ -11047,8 +11045,9 @@ local function cicloPipoca() -- v86 (Testes): sequencia estrita 1 evento por vez
 	task.wait(0.35)
 	local _, _, _, _, caseNovo = resolverRefs() -- v88
 	caseInst = caseNovo or caseInst
+	if caseInst.Name ~= "Popcorn Case" then setFarmStatus("Caixa nao localizada na prateleira (tenta de novo)..."); task.wait(1); return true end -- v91: nunca dispara o take com outro item
 	setFarmStatus("Pegando caixa de pipoca...")
-	BlinkRemote:FireServer(buffer.fromstring("x"), {caseInst}) -- v85: remote do Cobalt do usuario ({120} no GetChildren()[20]) apos o TP
+	BlinkRemote:FireServer(buffer.fromstring("x"), {caseInst}) -- v91: remote do Cobalt ({120} no GetChildren()[20] da Cabine.INTERACTIVE) apos o TP
 	local caixaMao = esperarItemMao("Popcorn Case", 2)
 	if not farmPipocaOn then return false end
 	if not caixaMao then setFarmStatus("Nao pegou a caixa (tenta de novo)..."); task.wait(1); return true end -- v86: backoff anti-spam de remote (ping)
