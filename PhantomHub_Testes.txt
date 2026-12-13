@@ -2954,16 +2954,16 @@ local GAP_HALF = 3584
 -- CONFIGURACOES
 
 local HORIZON = 48
-local BEAM_WIDTH = 20
+local BEAM_WIDTH = 40 -- tuning v5 validado em simulador: beam maior mantem rotas de subida
 
-local MARGIN = 340
-local SAFE_CLEARANCE = 1350
+local MARGIN = 220 -- tuning v5: constantes originais restauradas
+local SAFE_CLEARANCE = 1200
 
-local UPPER_CLEARANCE = 1700
-local UPPER_PENALTY = 2
+local UPPER_CLEARANCE = 1450
+local UPPER_PENALTY = 1.5
 
 local MIN_FLAP_INTERVAL = 3
-local FLAP_PENALTY = 2 -- tuning v4: original restaurado + protecoes suaves de ponta
+local FLAP_PENALTY = 2 -- tuning v5: flap original
 
 local SEARCH_INTERVAL = 1
 
@@ -3122,26 +3122,7 @@ local function buildPrediction(state)
         if first then
             target = first.gap - BIRD_H * 0.5
 
-            if second then
-                local nextTarget =
-                    second.gap - BIRD_H * 0.5
-
-                local exitTicks = (
-                    first.x + PIPE_HALF - BIRD_LEFT
-                ) / speed
-
-                local blend = math.clamp(
-                    (8 - exitTicks) / 8,
-                    0,
-                    1
-                )
-
-                blend = blend * blend * (3 - 2 * blend)
-
-                target +=
-                    (nextTarget - target)
-                    * blend * 0.45
-            end
+            -- tuning v5: sem blend pro proximo cano (evita pulo antecipado pra ponta)
         end
 
         if minY <= maxY then
