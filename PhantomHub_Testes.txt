@@ -7484,7 +7484,7 @@ local limiteMin = 0 -- maior distancia que FALHOU (limite fica acima)
 local limiteMax = 999 -- menor distancia que PASSOU
 local predictExtra = 0 -- studs extras apos recusa na distancia padrao (+0.1 por falha, teto +6; acertou/trocou de alvo, volta a 0)
 local predictRetryDist = 0 -- distancia XZ da ultima tentativa recusada; proxima forcada parte dai
-local predictStep = 0.5 -- v13 (Testes): escalonada crescente apos recusa (0,5; 1,0; 1,5... teto 2)
+local predictStep = 1 -- v13 (Testes): escalonada crescente apos recusa (1,0; 1,5; 2,0... teto 2)
 local predictFirstFailDist = 0 -- v13: primeira distancia recusada da sequencia (p/ log do limite)
 local function distanciaParaTentar()
 	-- auto-detect v11 (Testes): o limite se descobre so com ACERTOS.
@@ -7842,12 +7842,12 @@ local function pintarPosicao(pos, normal, rotulo, alvoRoot, modo)
 		predictExtra = 0
 		predictRetryDist = 0
 		predictFirstFailDist = 0
-		predictStep = 0.5
+		predictStep = 1
 	elseif alvoRoot and distVoce and distVoce <= ALCANCE_MAX then
 		local dFalha = distXZ(pos, alvoRoot.Position)
 		if predictRetryDist == 0 then
 			predictFirstFailDist = dFalha
-			predictStep = 0.5
+			predictStep = 1
 		end
 		-- v13: distancia cresce em passos crescentes ate o servidor aceitar (era +0,1 por recusa)
 		predictExtra = math.min(predictExtra + predictStep, 12)
