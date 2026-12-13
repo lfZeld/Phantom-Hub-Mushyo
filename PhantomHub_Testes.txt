@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v73)
+-- PHANTOM HUB V1.0 (Testes v74)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v73",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v74",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -10728,36 +10728,54 @@ local function cicloFarm()
 	end
 	irParaPonto(GELADEIRA_POS, fridge and fridge:GetPivot().Position) -- v48: ponto exato, sem atravessar a parede
 	task.wait(0.35)
-	-- v73 (Testes): SIMPLES - abre a geladeira e roda o remote de pegar (sem busca, sem scroll, sem clique)
-	if not geladeiraSessaoAberta then
-		local evRemote = nil
-		do
-			local mods = game:GetService("ReplicatedStorage"):FindFirstChild("Modules")
-			local evts = mods and mods:FindFirstChild("Events")
-			evRemote = evts and evts:FindFirstChild("RemoteEvent")
-		end
-		if evRemote then pcall(function() evRemote:FireServer("Door", "RefrigeratorDoor", "Open") end) end -- v73: so abre
-		geladeiraSessaoAberta = true
-		task.wait(0.6)
+	-- v74 (Testes): abre a geladeira IGUAL MANUAL (prompt E registra a sessao) e roda o remote de pegar; sem busca/scroll/clique
+	-- (teste do usuario: abriu na mao + remote = pegou na hora; o remote Door sozinho abre a porta mas nao registra a sessao)
+	local function tentarPegarOvo()
+		local eggFresco = intoFridge:FindFirstChild("Egg") or eggInst -- v74: resolvido com a geladeira aberta
+		BlinkRemote:FireServer(buffer.fromstring("x"), {eggFresco})
 	end
-	local eggFresco = intoFridge:FindFirstChild("Egg") or eggInst -- v73: resolvido com a geladeira aberta
+	if not geladeiraSessaoAberta then
+		local promptGel = nil
+		for _, dd in ipairs(fridge:GetDescendants()) do
+			if dd:IsA("ProximityPrompt") then promptGel = dd; break end
+		end
+		local abriu = false
+		if promptGel then
+			if type(fireproximityprompt) == "function" then abriu = pcall(fireproximityprompt, promptGel) end
+			if not abriu then abriu = pcall(function() promptGel:InputHoldBegin(); task.wait(0.2); promptGel:InputHoldEnd() end) end
+		end
+		if not abriu then -- v74: sem prompt disponivel, volta pro remote Door
+			local evRemote = nil
+			do
+				local mods = game:GetService("ReplicatedStorage"):FindFirstChild("Modules")
+				local evts = mods and mods:FindFirstChild("Events")
+				evRemote = evts and evts:FindFirstChild("RemoteEvent")
+			end
+			if evRemote then pcall(function() evRemote:FireServer("Door", "RefrigeratorDoor", "Open") end) end
+		end
+		geladeiraSessaoAberta = true
+		task.wait(1) -- v74: tempo da sessao abrir no servidor (no manual isso acontece naturalmente)
+	end
 	setFarmStatus("Pegando ovo na geladeira...")
-	BlinkRemote:FireServer(buffer.fromstring("x"), {eggFresco}) -- v73: remote de pegar (teste do usuario: aberta=pega na hora)
-	local t0 = os.clock()
 	local charEgg = nil
-	while farmOn and os.clock() - t0 < 2 do
-		local char = player.Character
-		charEgg = char and char:FindFirstChild("Egg")
-		if charEgg then break end
-		task.wait(0.1)
+	for tentativaTomar = 1, 4 do -- v74: ate 4 disparos espacados com a geladeira aberta (sem reabrir/sem toggle)
+		tentarPegarOvo()
+		local tT = os.clock()
+		while farmOn and os.clock() - tT < 1.2 do
+			local char = player.Character
+			charEgg = char and char:FindFirstChild("Egg")
+			if charEgg then break end
+			task.wait(0.1)
+		end
+		if charEgg or not farmOn then break end
 	end
 	if not farmOn then return false end
 	if not charEgg then
-		geladeiraSessaoAberta = false -- v73: proxima tentativa reabre do zero
+		geladeiraSessaoAberta = false -- v74: proxima tentativa reabre do zero
 		setFarmStatus("Nao pegou o ovo (tenta de novo)...")
 		return true
 	end
-	geladeiraSessaoAberta = false -- v73: pegou, sessao consumida; proximo ciclo abre de novo
+	geladeiraSessaoAberta = false -- v74: pegou, sessao consumida; proximo ciclo abre de novo
 	irParaFogao(pan)
 	task.wait(0.35)
 	local char2 = player.Character
