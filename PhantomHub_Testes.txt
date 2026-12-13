@@ -7475,7 +7475,7 @@ local mostrarRange = true
 local mostrarMarker = true
 local predicaoLigada = true
 local rangeValue = 25
-local heightValue = 6 -- padrao 6 (slide Height v26: 0-40)
+local heightValue = 4 -- v28 (Testes): fixo em 4 sem slider (altura aprovada)
 local ALCANCE_MAX = 22 -- maximo voce->ponto que a ferramenta alcanca (testado por voce)
 local DIST_MIN_VOCE = 6 -- v14 (Testes): distancia minima do ponto ate voce (pintor)
 local HOLE_RADIUS = 3 -- raio do buraco em studs (diametro 6) - ajusta aqui se o buraco for maior
@@ -7953,33 +7953,15 @@ markerPart.Material = Enum.Material.Neon -- v19 (Testes): cores fortes do marcad
 		table.insert(markerRingSegs, seg)
 	end
 
--- v26 (Testes): quadrado de altura (opcao B) - contorno + postes + face translucida
-local HEIGHT_SQUARE_HALF = 7
-local function criarParteAltura(nome, tamanho)
-	local p = Instance.new("Part")
-	p.Name = nome
-	p.Material = Enum.Material.Neon
-	p.Color = Color3.fromRGB(150, 100, 255)
-	p.Transparency = 1
-	p.Anchored = true
-	p.CanCollide = false
-	p.CanTouch = false
-	p.CanQuery = false
-	p.CastShadow = false
-	p.Size = tamanho
-	p.Parent = workspace
-	return p
-end
-local antigoHq = workspace:FindFirstChild("HeightSquareTop")
-if antigoHq then antigoHq:Destroy() end -- v27: face removida (opcao A), limpa restos da v26
-local heightEdgeParts = {}
+-- v28 (Testes): sem quadrado visivel (altura fixa em 4); so destroi restos de versoes anteriores
 for i = 1, 4 do
 	local antigoE = workspace:FindFirstChild("HeightSquareEdge" .. i)
 	if antigoE then antigoE:Destroy() end
 	local antigoP = workspace:FindFirstChild("HeightSquarePost" .. i)
-	if antigoP then antigoP:Destroy() end -- v27: postes removidos (opcao A), limpa restos da v26
-	heightEdgeParts[i] = criarParteAltura("HeightSquareEdge" .. i, Vector3.new(HEIGHT_SQUARE_HALF * 2, 0.35, 0.35))
+	if antigoP then antigoP:Destroy() end
 end
+local antigoHq = workspace:FindFirstChild("HeightSquareTop")
+if antigoHq then antigoHq:Destroy() end
 
 -- Anel vazado do range (so a borda, nao tampa o chao)
 for i = 1, 32 do
@@ -8054,7 +8036,6 @@ local function setAutoBrush(estado)
 		for _, seg in ipairs(rangeSegs) do seg.Transparency = 1 end
 		if markerPart then markerPart.Transparency = 1 end
 		for _, seg in ipairs(markerRingSegs) do seg.Transparency = 1 end -- v24: anel nao fica pra tras ao desligar
-		for _, seg in ipairs(heightEdgeParts) do seg.Transparency = 1 end
 		pincelEscondido = true
 	end
 end
@@ -8265,25 +8246,23 @@ local atualizarSliderPredict = criarSliderPincel("Predict", 364, 4, 30, 10, " st
 		predictModeBotao.Text = "Predict Mode: Manual"
 	end
 end)
-local atualizarSliderHeight = criarSliderPincel("Height", 416, 0, 40, 6, " studs", purple, function(v)
-	heightValue = v
-end) -- v26 (Testes): slide da altura do teto
+-- v28 (Testes): sem slide de altura (fixo em 4)
 
-local cardCooldown = create("Frame", pincelPage, {Position = UDim2.fromOffset(8, 464), Size = UDim2.fromOffset(302, 40), BackgroundColor3 = Color3.fromRGB(22, 22, 30), BorderSizePixel = 0})
+local cardCooldown = create("Frame", pincelPage, {Position = UDim2.fromOffset(8, 412), Size = UDim2.fromOffset(302, 40), BackgroundColor3 = Color3.fromRGB(22, 22, 30), BorderSizePixel = 0})
 round(cardCooldown, 8)
 create("UIStroke", cardCooldown, {Color = purple, Thickness = 1})
-local cooldownBtn = button(pincelPage, "Cooldown: 0.5s", 49, 468, 220, 28)
+local cooldownBtn = button(pincelPage, "Cooldown: 0.5s", 49, 416, 220, 28)
 create("UIStroke", cooldownBtn, {Color = purple, Thickness = 1})
-label(pincelPage, "Dica: o Marker mostra onde o buraco vai sair.", 8, 512, 302, 20, 11, muted).TextXAlignment=Enum.TextXAlignment.Center
+label(pincelPage, "Dica: o Marker mostra onde o buraco vai sair.", 8, 460, 302, 20, 11, muted).TextXAlignment=Enum.TextXAlignment.Center
 local function ciclarCooldown(passo)
 	cooldownIdx = cooldownIdx + passo
 	if cooldownIdx > #cooldowns then cooldownIdx = 1 end
 	if cooldownIdx < 1 then cooldownIdx = #cooldowns end
 	cooldownBtn.Text = "Cooldown: " .. tostring(cooldowns[cooldownIdx]) .. "s"
 end
-connect(button(pincelPage, "-", 8, 468, 35, 28).Activated, function() ciclarCooldown(-1) end)
+connect(button(pincelPage, "-", 8, 416, 35, 28).Activated, function() ciclarCooldown(-1) end)
 connect(cooldownBtn.Activated, function() ciclarCooldown(1) end)
-connect(button(pincelPage, "+", 275, 468, 35, 28).Activated, function() ciclarCooldown(1) end)
+connect(button(pincelPage, "+", 275, 416, 35, 28).Activated, function() ciclarCooldown(1) end)
 
 local amigoCache = {}
 local function ehAmigo(p)
@@ -8422,7 +8401,6 @@ connect(RunService.RenderStepped, function()
 			if markerPart then markerPart.Transparency = 1 end
 			for _, seg in ipairs(rangeSegs) do seg.Transparency = 1 end
 			for _, seg in ipairs(markerRingSegs) do seg.Transparency = 1 end
-			for _, seg in ipairs(heightEdgeParts) do seg.Transparency = 1 end
 			pincelEscondido = true
 		end
 		return
@@ -8443,18 +8421,7 @@ connect(RunService.RenderStepped, function()
 			seg.CFrame = CFrame.new(posSeg) * CFrame.Angles(0, -(a + math.pi / 2), 0)
 			seg.Transparency = 1 -- v26: quadrado de altura substitui o circulo do topo
 		end
-		-- v27: quadrado de altura (opcao A: so contorno, sem pes) segue seus pes na altura do slide
-		local pesY = meuRoot.Position.Y - alturaEmPe(player, meuChar, meuRoot)
-		local centroH = Vector3.new(meuRoot.Position.X, pesY, meuRoot.Position.Z)
-		local topoY = pesY + heightValue
-		local visivelH = mostrarRange and autoLigado
-		-- v27: sem postes nem face (opcao A: so o contorno)
-		local cantosH = {Vector3.new(-HEIGHT_SQUARE_HALF, 0, -HEIGHT_SQUARE_HALF), Vector3.new(HEIGHT_SQUARE_HALF, 0, -HEIGHT_SQUARE_HALF), Vector3.new(HEIGHT_SQUARE_HALF, 0, HEIGHT_SQUARE_HALF), Vector3.new(-HEIGHT_SQUARE_HALF, 0, HEIGHT_SQUARE_HALF)}
-		for i, eH in ipairs(heightEdgeParts) do
-			local meio = centroH + (cantosH[i] + cantosH[i % 4 + 1]) / 2
-			eH.CFrame = CFrame.new(meio.X, topoY, meio.Z) * CFrame.Angles(0, (i == 2 or i == 4) and math.pi / 2 or 0, 0)
-			eH.Transparency = visivelH and 0.3 or 1
-		end
+		-- v28: quadrado removido (invisivel); altura fixa em 4 aplicada no gate
 	end
 
 	local alvo, char, root = alvoEmMovimento()
@@ -8782,7 +8749,7 @@ env.YangPincelConfig = {
 		if type(cfg.Marker) == "boolean" then mostrarMarker = cfg.Marker end
 		if type(cfg.Landing) == "boolean" then predicaoLigada = cfg.Landing end
 		if type(cfg.Range) == "number" then rangeValue = math.clamp(cfg.Range, 10, 50); if atualizarSliderRange then atualizarSliderRange(rangeValue) end; atualizarTamanhoAnel() end
-		if type(cfg.Height) == "number" then heightValue = math.clamp(cfg.Height, 0, 40); if atualizarSliderHeight then atualizarSliderHeight(heightValue) end end -- v26: sincroniza slide
+		if type(cfg.Height) == "number" then heightValue = math.clamp(cfg.Height, 0, 40) end
 		if type(cfg.CooldownIdx) == "number" then
 			cooldownIdx = math.clamp(math.floor(cfg.CooldownIdx), 1, #cooldowns)
 			cooldownBtn.Text = "Cooldown: " .. tostring(cooldowns[cooldownIdx]) .. "s"
@@ -8816,9 +8783,7 @@ env.YangPincelCleanup = function()
 		if seg then seg:Destroy() end
 	end
 	table.clear(markerRingSegs)
-	for _, seg in ipairs(heightEdgeParts) do
-		if seg then seg:Destroy() end
-	end
+
 	if markerPart then markerPart:Destroy() end
 	table.clear(registroMovimento)
 	table.clear(amigoCache)
