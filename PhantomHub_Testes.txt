@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v33)
+-- PHANTOM HUB V1.0 (Testes v34)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v33",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v34",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -7852,6 +7852,7 @@ local function pintarPosicaoImpl(pos, normal, rotulo, alvoRoot, modo)
 	-- Nao deu na distancia padrao: proxima predicao recalcula um pouco mais
 	-- a frente (+0.1 stud por recusa, teto +6). Acertou: volta ao padrao.
 	if deuCerto then
+		local logouLimite = false -- v34 (Testes): log so quando coloca
 		-- auto-detect v13 (Testes): depois de recusas, o acerto vira o limite descoberto (e loga)
 		if alvoRoot and predictRetryDist > 0 and predictFirstFailDist > 0 and predictFirstFailDist < limiteMax then
 			local dDescoberto = distXZ(pos, alvoRoot.Position)
@@ -7861,7 +7862,11 @@ local function pintarPosicaoImpl(pos, normal, rotulo, alvoRoot, modo)
 					limiteMin = math.max(limiteMin, predictRetryDist)
 				end
 				print("[Pincel] limite descoberto: " .. string.format("%.1f", dDescoberto) .. " studs (primeira recusa em " .. string.format("%.1f", predictFirstFailDist) .. ", ultima em " .. string.format("%.1f", predictRetryDist) .. ")")
+				logouLimite = true
 			end
+		end
+		if not logouLimite then -- v34: log so quando coloca o buraco
+			print("[Pincel] colocou (" .. tostring(rotulo) .. ") distAlvo=" .. string.format("%.1f", alvoRoot and distXZ(pos, alvoRoot.Position) or 0) .. " distVoce=" .. string.format("%.1f", distVoce or 0) .. " resultado=" .. tostring(resultado))
 		end
 		predictExtra = 0
 		predictRetryDist = 0
@@ -7878,7 +7883,7 @@ local function pintarPosicaoImpl(pos, normal, rotulo, alvoRoot, modo)
 			predictStep = predictStep + 0.5 -- v25 (Testes): 1,5; 2,0; 2,5... de 0,5 em 0,5 (extra teto 12)
 			predictRetryDist = dFalha
 		end
-		print("[Pincel] recusou (" .. tostring(rotulo) .. ") distAlvo=" .. string.format("%.1f", predictRetryDist) .. " distVoce=" .. string.format("%.1f", distVoce) .. " ok=" .. tostring(ok) .. " tipo=" .. type(resultado) .. " resultado=" .. tostring(resultado) .. " proxima=" .. string.format("%.1f", math.max(distanciaEfetiva(), predictRetryDist + predictStep)))
+		-- v34: sem log de recusa (so loga quando coloca)
 	end
 	return deuCerto
 end
