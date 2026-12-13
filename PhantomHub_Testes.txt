@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v99)
+-- PHANTOM HUB V1.0 (Testes v100)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v99",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v100",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -10647,7 +10647,26 @@ local function equiparPrato()
 	end
 end
 
-local function jogarNoLixo() -- v98 (Testes): so quando queima - TP lixo + remote {34} do usuario; ciclo recomeca
+local function jogarNoLixo() -- v100 (Testes): TP+remote SO com o Burned Dish na mao (print do usuario: Tool "Burned Dish" no character, atributo BurnedResult)
+	local burnedDish = nil
+	local tScan = os.clock()
+	while os.clock() - tScan < 6 do -- v100: scan ate o Burned Dish aparecer na mao/mochila
+		local charB = player.Character
+		local bpB = player:FindFirstChildOfClass("Backpack")
+		for _, lugar in ipairs({charB, bpB}) do
+			if lugar and not burnedDish then
+				burnedDish = lugar:FindFirstChild("Burned Dish")
+				if not burnedDish then
+					for _, obj in ipairs(lugar:GetChildren()) do
+						if obj:IsA("Tool") and obj:GetAttribute("BurnedResult") == true then burnedDish = obj; break end -- v100: atributo do print
+					end
+				end
+			end
+		end
+		if burnedDish then break end
+		task.wait(0.15)
+	end
+	if not burnedDish then setFarmStatus("Comida queimada nao esta na mao (nada jogado)..."); return false end -- v100: sem o item na mao, sem TP e sem remote
 	local map = workspace:FindFirstChild("Map")
 	local house1 = map and map:FindFirstChild("House")
 	local house2 = house1 and house1:FindFirstChild("House")
