@@ -7533,7 +7533,8 @@ local jaPintouVoo = false
 local ultimoFitCheck = -999
 local fitCache = true
 local fitTroca = 0 -- v10: histerese p/ marcador nao piscar
-local markerPlaced = false -- v10: snap so na primeira vez, depois so lerp
+local markerPlaced = false
+local ultimoErroPincel = -999 -- v15 diag: throttle do log de erro -- v10: snap so na primeira vez, depois so lerp
 local ultimoFitPos = nil
 local ultimoBuscaTempo = -999
 local ultimoAlvoNome = ""
@@ -7757,7 +7758,7 @@ local function buscarLocalValido(char, root, basePos, dirPref, distMinAlvo, yRef
 	return nil
 end
 
-local function pintarPosicao(pos, normal, rotulo, alvoRoot, modo)
+local function pintarPosicaoImpl(pos, normal, rotulo, alvoRoot, modo)
 	if normal.Y < 0.3 then
 		return false
 	end
@@ -7861,6 +7862,19 @@ local function pintarPosicao(pos, normal, rotulo, alvoRoot, modo)
 		print("[Pincel] recusou (" .. tostring(rotulo) .. ") distAlvo=" .. string.format("%.1f", predictRetryDist) .. " distVoce=" .. string.format("%.1f", distVoce) .. " resultado=" .. tostring(resultado) .. " proxima=" .. string.format("%.1f", math.max(distanciaEfetiva(), predictRetryDist + predictStep)))
 	end
 	return resultado == true
+end
+
+local function pintarPosicao(pos, normal, rotulo, alvoRoot, modo)
+	-- v15 diag: captura erro do pintar com linha (remover apos identificar o nil)
+	local okP, resP = pcall(pintarPosicaoImpl, pos, normal, rotulo, alvoRoot, modo)
+	if not okP then
+		if os.clock() - ultimoErroPincel > 2 then
+			ultimoErroPincel = os.clock()
+			print("[Pincel] erro pintar: " .. tostring(resP))
+		end
+		return false
+	end
+	return resP
 end
 
 local function preverAterrissagem(char, root, velUsada, offsetPe)
@@ -8340,6 +8354,8 @@ local function alvoEmMovimento()
 end
 
 connect(RunService.RenderStepped, function()
+	-- v15 diag: captura erro do loop com linha (remover apos identificar o nil)
+	local okLoop, errLoop = pcall(function()
 	local meuChar = player.Character
 	local meuRoot = getRoot(meuChar)
 	if not autoLigado then
@@ -8644,6 +8660,11 @@ connect(RunService.RenderStepped, function()
 		setStatus(alvo.Name .. " andando pra frente")
 	else
 		setStatus(alvo.Name .. " no chao - aguardando pulo")
+	end
+	end)
+	if not okLoop and os.clock() - ultimoErroPincel > 2 then
+		ultimoErroPincel = os.clock()
+		print("[Pincel] erro loop: " .. tostring(errLoop))
 	end
 end)
 
