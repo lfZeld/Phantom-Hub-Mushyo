@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v45)
+-- PHANTOM HUB V1.0 (Testes v46)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v45",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v46",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -10520,6 +10520,8 @@ local Players = game:GetService("Players")
 local player = Players.LocalPlayer
 local BlinkRemote = game:GetService("ReplicatedStorage"):WaitForChild("BLINK_RELIABLE_REMOTE", 10)
 local FOGAO_POS = Vector3.new(5327, 253, -313) -- v43 (Testes): posicao do root em frente ao fogao/panela (dada pelo usuario)
+local DESLIGAR_POS = Vector3.new(5329, 253, -313) -- v46 (Testes): ponto parado ao desligar o farm (dado pelo usuario)
+local VENDEDOR_POS = Vector3.new(5237, 192, -101) -- v46 (Testes): ponto exato do root em frente ao comerciante (dado pelo usuario)
 
 local farmOn = false
 local farmRodando = false
@@ -10578,6 +10580,121 @@ local function irParaFogao(pan)
 	end
 end
 
+local function irParaPonto(pos, alvo)
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	if not root then return end
+	local lookPos = alvo
+	if not lookPos then
+		local look = root.CFrame.LookVector
+		lookPos = pos + Vector3.new(look.X, 0, look.Z)
+		if (lookPos - pos).Magnitude < 0.01 then lookPos = pos + Vector3.new(0, 0, -1) end
+	end
+	root.CFrame = CFrame.new(pos, lookPos)
+end
+
+local function irParaVendedor(merchant)
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	if not root then return end
+	local alvoLook = VENDEDOR_POS
+	local hrp = merchant and merchant:FindFirstChild("HumanoidRootPart", true)
+	if hrp then alvoLook = Vector3.new(hrp.Position.X, VENDEDOR_POS.Y, hrp.Position.Z) end
+	local dxz = Vector3.new(root.Position.X - VENDEDOR_POS.X, 0, root.Position.Z - VENDEDOR_POS.Z).Magnitude
+	if dxz > 2 then
+		root.CFrame = CFrame.new(VENDEDOR_POS, alvoLook)
+	end
+end
+
+local function equiparPrato()
+	local char = player.Character
+	if not char then return end
+	local function ehItemPrato(obj)
+		local n = string.lower(obj.Name)
+		return string.find(n, "egg", 1, true) or string.find(n, "ovo", 1, true) or string.find(n, "dish", 1, true) or string.find(n, "prato", 1, true) or string.find(n, "fried", 1, true) or string.find(n, "frito", 1, true)
+	end
+	for _, obj in ipairs(char:GetChildren()) do
+		if obj:IsA("Tool") and ehItemPrato(obj) then return end
+	end
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	local bp = player:FindFirstChildOfClass("Backpack")
+	if bp and hum then
+		for _, obj in ipairs(bp:GetChildren()) do
+			if obj:IsA("Tool") and ehItemPrato(obj) then
+				pcall(function() hum:EquipTool(obj) end)
+				break
+			end
+		end
+	end
+end
+
+local function venderOvo()
+	local npcs = workspace:FindFirstChild("NPCS")
+	local merchant = npcs and npcs:FindFirstChild("Merchant")
+	if not merchant then merchant = workspace:FindFirstChild("Merchant", true) end
+	equiparPrato()
+	task.wait(0.3)
+	if merchant then
+		irParaVendedor(merchant)
+	else
+		irParaPonto(VENDEDOR_POS)
+	end
+	task.wait(0.4)
+	if not merchant then
+		setFarmStatus("Comerciante nao encontrado...")
+		return false
+	end
+	setFarmStatus("Falando com o comerciante...")
+	local prompt = nil
+	for _, dd in ipairs(merchant:GetDescendants()) do
+		if dd:IsA("ProximityPrompt") then prompt = dd; break end
+	end
+	if prompt then
+		local okTrig = false
+		if type(fireproximityprompt) == "function" then okTrig = pcall(fireproximityprompt, prompt) end
+		if not okTrig then pcall(function() prompt:InputHoldBegin(); task.wait(0.15); prompt:InputHoldEnd() end) end
+	end
+	task.wait(0.7)
+	local pg = player:FindFirstChild("PlayerGui")
+	local botao = nil
+	if pg then
+		for _, dd in ipairs(pg:GetDescendants()) do
+			if dd:IsA("TextButton") and string.find(dd.Text or "", "Vender por", 1, true) then botao = dd; break end
+		end
+		if not botao then
+			for _, dd in ipairs(pg:GetDescendants()) do
+				if dd:IsA("TextLabel") and string.find(dd.Text or "", "Vender por", 1, true) then
+					local o = dd
+					while o and not o:IsA("GuiButton") do o = o.Parent end
+					if o then botao = o end
+					break
+				end
+			end
+		end
+	end
+	if not botao then
+		setFarmStatus("Botao Vender nao achado (dialog nao abriu?)")
+		return false
+	end
+	local txtBotao = botao:IsA("TextButton") and botao.Text or "Vender"
+	setFarmStatus("Vendendo: " .. txtBotao .. "...")
+	local clicou = false
+	if type(firesignal) == "function" then
+		clicou = pcall(firesignal, botao.Activated)
+		task.wait(0.5)
+		if not clicou and botao.Parent then clicou = pcall(firesignal, botao.MouseButton1Click) end
+	elseif type(getconnections) == "function" then
+		for _, conn in ipairs(getconnections(botao.Activated)) do if pcall(conn.Function) then clicou = true end end
+		if not clicou then for _, conn in ipairs(getconnections(botao.MouseButton1Click)) do if pcall(conn.Function) then clicou = true end end end
+	end
+	if not clicou then
+		setFarmStatus("Nao consegui clicar em Vender...")
+		return false
+	end
+	task.wait(0.8)
+	return true
+end
+
 local function coletarPanela(pan)
 	-- v45: 24,32 = desligar (capturado no momento em que o botao Desligar aparece); depois 30,7 e 31,8 coletar
 	BlinkRemote:FireServer(buffer.fromstring(string.char(24, 32)), {pan})
@@ -10599,6 +10716,7 @@ local function cicloFarm()
 		setFarmStatus("Coletando ovo pronto...")
 		coletarPanela(pan)
 		task.wait(0.5)
+		if farmOn then venderOvo() end -- v46: vende e o ciclo recomeça
 		return true
 	end
 	if pan:GetAttribute("Busy") or pan:GetAttribute("Processing") then
@@ -10665,6 +10783,7 @@ local function cicloFarm()
 		setFarmStatus("Coletando...")
 		coletarPanela(pan)
 		task.wait(0.5)
+		if farmOn then venderOvo() end -- v46: vende e o ciclo recomeça
 	else
 		setFarmStatus("Cozimento nao concluiu (tenta de novo)...")
 	end
@@ -10693,6 +10812,7 @@ connect(farmToggle.Activated, function()
 			task.spawn(loopFarm)
 		elseif not farmOn then
 			setFarmStatus("Parado")
+			irParaPonto(DESLIGAR_POS) -- v46: desligar fica parado nesse ponto
 		end
 	end)
 	if not okT then warn("[FarmOvo] erro toggle: " .. tostring(errT)) end
