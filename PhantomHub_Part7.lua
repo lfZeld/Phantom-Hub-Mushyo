@@ -134,7 +134,7 @@ local cfgBox
 				local ag = v.AutoGrab
 				if type(ag.Anticipation) == "number" then
 					S.anticipation = math.clamp(ag.Anticipation, 0.1, 0.8)
-					S.timing.Text = string.format("%d ms", math.round(anticipation * 1000))
+					S.timing.Text = string.format("%d ms", math.round(S.anticipation * 1000))
 				end
 				S.showCircle = ag.ShowCircle == true
 				S.showHighlight = ag.ShowHighlight == true
@@ -150,10 +150,10 @@ local cfgBox
 				for objH, hl in pairs(S.highlights) do if hl.Parent then hl.Enabled = S.showHighlight else S.highlights[objH] = nil end end
 				if type(ag.Enabled) == "boolean" and ag.Enabled ~= S.enabled then
 					S.enabled = ag.Enabled
-					S.toggle.Text = enabled and "AUTO GRAB — ON" or "AUTO GRAB — OFF"
-					S.toggle.BackgroundColor3 = enabled and Color3.fromRGB(25, 100, 65) or Color3.fromRGB(70, 30, 42)
-					S.pingLabel.Visible = enabled
-					S.effectiveLabel.Visible = enabled
+					S.toggle.Text = S.enabled and "AUTO GRAB — ON" or "AUTO GRAB — OFF"
+					S.toggle.BackgroundColor3 = S.enabled and Color3.fromRGB(25, 100, 65) or Color3.fromRGB(70, 30, 42)
+					S.pingLabel.Visible = S.enabled
+					S.effectiveLabel.Visible = S.enabled
 				end
 			end
 			if env.YangVelhaConfig and v.Velha then pcall(env.YangVelhaConfig.set, v.Velha) end
