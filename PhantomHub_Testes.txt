@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v88)
+-- PHANTOM HUB V1.0 (Testes v89)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v88",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v89",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -11025,10 +11025,8 @@ local function cicloPipoca() -- v86 (Testes): sequencia estrita 1 evento por vez
 		setFarmStatus("Panela media processando...")
 		return true
 	end
-	local milhoNaPanela = pipocaMilhoNaPanela -- v83: memoria entre ciclos (o jogo consome o modelo do ingrediente; contar filho "Corn" nao funciona)
-	if not milhoNaPanela then for _, d in ipairs(medPan:GetDescendants()) do if d.Name == "Corn" then milhoNaPanela = true; break end end end
-	local caixaNaPanela = pipocaCaixaNaPanela -- v83: idem p/ caixa
-	if not caixaNaPanela then for _, d in ipairs(medPan:GetDescendants()) do if d.Name == "Popcorn Case" then caixaNaPanela = true; break end end end
+	local milhoNaPanela = pipocaMilhoNaPanela -- v89: SO memoria entre ciclos (procurar filho "Corn" na Med Pan dava falso-positivo e pulava a etapa do milho)
+	local caixaNaPanela = pipocaCaixaNaPanela -- v89: idem p/ caixa
 	if not milhoNaPanela then
 	-- ingrediente 1: MILHO (geladeira), 1 por vez
 	local cornInst = intoFridge and intoFridge:FindFirstChild("Corn")
