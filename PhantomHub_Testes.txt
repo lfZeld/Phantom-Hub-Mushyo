@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v91)
+-- PHANTOM HUB V1.0 (Testes v92)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v91",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v92",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -10524,6 +10524,7 @@ local DESLIGAR_POS = Vector3.new(5329, 253, -313) -- v46 (Testes): ponto parado 
 local VENDEDOR_POS = Vector3.new(5237, 192, -101) -- v46 (Testes): ponto exato do root em frente ao comerciante (dado pelo usuario)
 local GELADEIRA_POS = Vector3.new(5323, 253, -324) -- v87 (Testes): ponto exato do root p/ pegar ovo/milho (dado pelo usuario)
 local PRATELEIRA_POS = Vector3.new(5329, 253, -326) -- v87 (Testes): ponto exato do root em frente a popcorn (dado pelo usuario)
+local MILHO_POS = Vector3.new(5324, 253, -322) -- v92 (Testes): TP inicial do farm pipoca p/ pegar o milho (dado pelo usuario)
 
 local farmOn = false
 local farmRodando = false
@@ -11018,13 +11019,14 @@ local function cicloPipoca() -- v86 (Testes): sequencia estrita 1 evento por vez
 		setFarmStatus("Aguardando milho na geladeira...")
 		return true
 	end
-	irParaPonto(GELADEIRA_POS, fridge and fridge:GetPivot().Position) -- v90: TP ate a geladeira (pedido do usuario: TP em todos os pontos)
+	irParaPonto(MILHO_POS, fridge and fridge:GetPivot().Position) -- v92: TP inicial do milho assim que ativa (sua sequencia)
 	cornInst = intoFridge:FindFirstChild("Corn") or cornInst -- v87: fresco, SEM abrir a geladeira
 	setFarmStatus("Pegando milho na geladeira...")
 	BlinkRemote:FireServer(buffer.fromstring("x"), {cornInst}) -- v87: remote do milho sem abrir (pedido do usuario)
 	local milhoMao = esperarItemMao("Corn", 2)
 	if not farmPipocaOn then return false end
 	if not milhoMao then setFarmStatus("Nao pegou o milho (tenta de novo)..."); task.wait(1); return true end -- v86: backoff anti-spam de remote (ping)
+	task.wait(0.5) -- v92: delay depois de pegar o milho (sequencia rapida demais)
 	irParaFogao(medPan)
 	task.wait(0.35)
 	milhoMao = instanciaColocavel("Corn", cornInst) or milhoMao -- v86: mesma instancia do take (remote do usuario)
@@ -11051,6 +11053,7 @@ local function cicloPipoca() -- v86 (Testes): sequencia estrita 1 evento por vez
 	local caixaMao = esperarItemMao("Popcorn Case", 2)
 	if not farmPipocaOn then return false end
 	if not caixaMao then setFarmStatus("Nao pegou a caixa (tenta de novo)..."); task.wait(1); return true end -- v86: backoff anti-spam de remote (ping)
+	task.wait(0.5) -- v92: delay depois de pegar a popcorn
 	irParaFogao(medPan)
 	task.wait(0.35)
 	caixaMao = instanciaColocavel("Popcorn Case", caseInst) or caixaMao -- v86: mesma instancia do take (GetChildren()[20])
