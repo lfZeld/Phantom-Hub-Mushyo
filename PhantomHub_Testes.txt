@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v119)
+-- PHANTOM HUB V1.0 (Testes v120)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v119",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v120",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -10558,7 +10558,7 @@ local VENDEDOR_POS = Vector3.new(5237, 192, -101) -- v46 (Testes): ponto exato d
 local GELADEIRA_POS = Vector3.new(5323, 253, -324) -- v87 (Testes): ponto exato do root p/ pegar ovo/milho (dado pelo usuario)
 local PRATELEIRA_POS = Vector3.new(5329, 253, -326) -- v87 (Testes): ponto exato do root em frente a popcorn (dado pelo usuario)
 local MILHO_POS = Vector3.new(5324, 253, -322) -- v92 (Testes): TP inicial do farm pipoca p/ pegar o milho (dado pelo usuario)
-local BOLO_POS = Vector3.new(5328, 253, -321) -- v119 (Testes): ponto EXATO/fixo do farm bolo (dado pelo usuario)
+local BOLO_POS = Vector3.new(5328, 253, -320) -- v120 (Testes): ponto EXATO/fixo do farm bolo (dado pelo usuario)
 local LIXO_POS = Vector3.new(5340, 253, -311) -- v98 (Testes): TP do lixo p/ comida queimada (dado pelo usuario)
 
 local farmOn = false
