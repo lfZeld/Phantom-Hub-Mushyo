@@ -8472,7 +8472,7 @@ connect(RunService.RenderStepped, function()
 	end
 	local tempoNoAr = tempoArInicio and (os.clock() - tempoArInicio) or 0
 	local velBaixaVoo = velocidadeXZ <= 4 and math.abs(vel.Y) <= 4
-	local voando = (noAr and tempoNoAr > 1.0 and alturaRoot > offsetAlvo + 3) or (noAr and velBaixaVoo and alturaRoot > offsetAlvo + 0.6)
+	local voando = (noAr and tempoNoAr > 1.0 and alturaRoot > offsetAlvo + 3) or (noAr and velBaixaVoo and tempoNoAr > 0.4 and alturaRoot > offsetAlvo + 0.6) -- v29 (Testes): apice de pulo normal (velY~0 instantes) nao vira voo
 	if not voando then
 		jaPintouVoo = false
 	end
@@ -8613,7 +8613,7 @@ connect(RunService.RenderStepped, function()
 		local okPred, motivoPred = cabeBuraco(char, predPos, predNormal, predInst, root.Position.Y - alturaRoot, "pulo")
 		if distVocePonto > ALCANCE_MAX then
 			setStatus("Pouso longe de voce (" .. math.floor(distVocePonto) .. " studs)")
-		elseif os.clock() - ultimoPaint < (env.PhantomNoCooldown and 0.1 or cooldowns[cooldownIdx]) then
+		elseif os.clock() - ultimoPaint < (env.PhantomNoCooldown and 0.1 or cooldowns[cooldownIdx]) and not (vel.Y < -4 and tempo <= 0.35) then -- v29: queda final pro pouso ignora cooldown local (servidor decide)
 			setStatus("Cooldown... (" .. alvo.Name .. " no ar)")
 		elseif not okPred then
 			local fPosP, fNormalP = nil, nil
