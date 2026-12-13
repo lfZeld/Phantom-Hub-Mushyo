@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v68)
+-- PHANTOM HUB V1.0 (Testes v69)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v68",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v69",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -10727,17 +10727,31 @@ local function cicloFarm()
 	end
 	irParaPonto(GELADEIRA_POS, fridge and fridge:GetPivot().Position) -- v48: ponto exato, sem atravessar a parede
 	task.wait(0.35)
-	-- v68 (Testes): abre a geladeira pelo remote exato do prompt (Modules.Events.RemoteEvent Door/RefrigeratorDoor/Open)
+	-- v69 (Testes): abre a geladeira e SO pega quando o titulo Geladeira esta visivel (sessao pronta)
 	local evRemote = nil
 	do
 		local mods = game:GetService("ReplicatedStorage"):FindFirstChild("Modules")
 		local evts = mods and mods:FindFirstChild("Events")
 		evRemote = evts and evts:FindFirstChild("RemoteEvent")
 	end
-	if evRemote then
-		pcall(function() evRemote:FireServer("Door", "RefrigeratorDoor", "Open") end)
+	local function geladeiraVisivel()
+		local pg = player:FindFirstChild("PlayerGui")
+		if not pg then return false end
+		for _, dd in ipairs(pg:GetDescendants()) do
+			if dd:IsA("TextLabel") and dd.Text == "Geladeira" and guiVisivelNaTela(dd) then return true end
+		end
+		return false
 	end
-	task.wait(0.6)
+	local tAbertura = os.clock()
+	local ultimaTentativaAbertura = 0
+	while farmOn and os.clock() - tAbertura < 4 do
+		if geladeiraVisivel() then break end
+		if os.clock() - ultimaTentativaAbertura >= 1 then
+			ultimaTentativaAbertura = os.clock()
+			if evRemote then pcall(function() evRemote:FireServer("Door", "RefrigeratorDoor", "Open") end) end
+		end
+		task.wait(0.2)
+	end
 	setFarmStatus("Pegando ovo na geladeira...")
 	BlinkRemote:FireServer(buffer.fromstring("x"), {eggInst})
 	local t0 = os.clock()
