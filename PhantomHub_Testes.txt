@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v104)
+-- PHANTOM HUB V1.0 (Testes v105)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v104",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v105",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -11252,7 +11252,7 @@ local function cicloBolo()
 		return true
 	end
 	if temBurnedDishNaMao() then jogarNoLixo() end -- v104: mesmo padrao dos outros farms
-	if temPratoNaMao() then venderOvo("bolo") end -- v104: comecou segurando prato -> vende primeiro
+	if temPratoNaMao() then venderOvo("bolo"); for k in pairs(boloFeitos) do boloFeitos[k] = nil end end -- v104/v105: comecou segurando prato -> vende primeiro e reseta as etapas
 	irParaPonto(BOLO_POS, mixTable:GetPivot().Position) -- v104: TP parado entre mesa/geladeira/prateleira; items pegos daqui mesmo
 	local function pegarAtePegar(inst, nome) -- v104: scan ate pegar de verdade (companion do farm pipoca)
 		local t0 = os.clock()
@@ -11299,7 +11299,12 @@ local function cicloBolo()
 			boloFeitos[ing.nome] = true -- v104: etapa feita; ciclos seguintes NAO recolocam
 		end
 	end
-	-- todos colocados: aguarda a mesa (misturar/coletar entram com os proximos remotes do usuario)
+	-- todos colocados: bolo na mao -> vendedor; vendeu -> reseta etapas e repete (pedido do usuario)
+	if temPratoNaMao() then -- v105: bolo pronto em maos
+		venderOvo("bolo") -- v105: TP vendedor, fica ate vender, volta pro fogao
+		for k in pairs(boloFeitos) do boloFeitos[k] = nil end -- v105: proximo ciclo recoloca tudo
+		return true
+	end
 	if mixTable:GetAttribute("CanBeCollected") then
 		setFarmStatus("Bolo pronto na mesa (coletar pendente)...")
 		return true
