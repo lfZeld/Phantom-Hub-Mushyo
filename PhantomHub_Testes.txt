@@ -7661,17 +7661,10 @@ end
 local cabeCache = {}
 local cabeCacheQtd = 0
 local function cabeBuraco(char, pos, normal, inst, yRef, modo)
-	local chave = math.floor(pos.X) .. "," .. math.floor(pos.Z) .. "," .. math.floor(pos.Y) .. "," .. tostring(modo)
-	local c = cabeCache[chave]
-	if c and os.clock() - c.tempo < 0.3 then return c.ok, c.motivo end
-	local ok, motivo = cabeBuracoBase(char, pos, normal, inst, yRef, modo)
-	cabeCacheQtd = cabeCacheQtd + 1
-	if cabeCacheQtd > 400 then
-		table.clear(cabeCache)
-		cabeCacheQtd = 0
-	end
-	cabeCache[chave] = { tempo = os.clock(), ok = ok, motivo = motivo }
-	return ok, motivo
+	-- deteccao v6 (Testes): sem validacao local de centro/borda.
+	-- Nao fica vermelho e nao pula o ponto: o loop espama
+	-- pintarPosicao (no cooldown) ate o servidor aceitar o buraco.
+	return true, "ok"
 end
 
 -- Procura um ponto proximo ao pretendido onde o buraco pode ser colocado:
