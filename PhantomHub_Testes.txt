@@ -7485,7 +7485,7 @@ local limiteMin = 0 -- maior distancia que FALHOU (limite fica acima)
 local limiteMax = 999 -- menor distancia que PASSOU
 local predictExtra = 0 -- studs extras apos recusa na distancia padrao (+0.1 por falha, teto +6; acertou/trocou de alvo, volta a 0)
 local predictRetryDist = 0 -- distancia XZ da ultima tentativa recusada; proxima forcada parte dai
-local predictStep = 1 -- v13 (Testes): escalonada crescente apos recusa (1, 2, 3, 4... crescendo sempre; extra teto 12)
+local predictStep = 1.1 -- v13 (Testes): escalonada crescente apos recusa (1,1; 1,3; 1,5... de 0,2 em 0,2; extra teto 12)
 local predictFirstFailDist = 0 -- v13: primeira distancia recusada da sequencia (p/ log do limite)
 local function distanciaParaTentar()
 	-- auto-detect v11 (Testes): o limite se descobre so com ACERTOS.
@@ -7853,16 +7853,16 @@ local function pintarPosicaoImpl(pos, normal, rotulo, alvoRoot, modo)
 		predictExtra = 0
 		predictRetryDist = 0
 		predictFirstFailDist = 0
-		predictStep = 1
+		predictStep = 1.1
 	elseif alvoRoot and distVoce and distVoce <= ALCANCE_MAX then
 		local dFalha = distXZ(pos, alvoRoot.Position)
 		if predictRetryDist == 0 then
 			predictFirstFailDist = dFalha
-			predictStep = 1
+			predictStep = 1.1
 		end
 		-- v13: distancia cresce em passos crescentes ate o servidor aceitar (era +0,1 por recusa)
 		predictExtra = math.min(predictExtra + predictStep, 12)
-		predictStep = predictStep + 1 -- v22 (Testes): 1, 2, 3, 4... crescendo sempre (sem teto de passo; extra teto 12)
+		predictStep = predictStep + 0.2 -- v23 (Testes): 1,1; 1,3; 1,5... pula de 0,2 em 0,2 (extra teto 12)
 		predictRetryDist = dFalha
 		print("[Pincel] recusou (" .. tostring(rotulo) .. ") distAlvo=" .. string.format("%.1f", predictRetryDist) .. " distVoce=" .. string.format("%.1f", distVoce) .. " ok=" .. tostring(ok) .. " tipo=" .. type(resultado) .. " resultado=" .. tostring(resultado) .. " proxima=" .. string.format("%.1f", math.max(distanciaEfetiva(), predictRetryDist + predictStep)))
 	end
