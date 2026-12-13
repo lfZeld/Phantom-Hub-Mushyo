@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v76)
+-- PHANTOM HUB V1.0 (Testes v77)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v76",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v77",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -10804,12 +10804,16 @@ local function cicloFarm()
 		end
 	end
 	geladeiraSessaoAberta = janela ~= nil -- v76: flag so fica true com a janela REALMENTE aberta
-	task.wait(0.6) -- v76: settle da sessao no servidor
-	local function clicarOvo() -- v76: rola ate a linha do Ovo e clica so nela
+	task.wait(1) -- v77: settle maior (GUI/lista terminam de montar antes do clique)
+	local function clicarOvo() -- v77: espera a linha popular, rola, clica (VIM -> firesignal -> mouse) conferindo a mao entre cada um
 		if not janela then return false end
 		local labelOvo = nil
-		for _, dd in ipairs(janela:GetDescendants()) do
-			if (dd:IsA("TextLabel") or dd:IsA("TextButton")) and (dd.Text or ""):match("^%s*Ovo%s*$") then labelOvo = dd; break end
+		local tBusca = os.clock()
+		while farmOn and not labelOvo and os.clock() - tBusca < 2.5 do -- v77: lista pode demorar a popular depois de abrir (v76 buscava 1x so e desistia)
+			for _, dd in ipairs(janela:GetDescendants()) do
+				if (dd:IsA("TextLabel") or dd:IsA("TextButton")) and (dd.Text or ""):match("^%s*Ovo%s*$") then labelOvo = dd; break end
+			end
+			if not labelOvo then task.wait(0.25) end
 		end
 		if not labelOvo then return false end
 		local scroll = labelOvo.Parent
@@ -10817,31 +10821,44 @@ local function cicloFarm()
 		if scroll then
 			local rel = labelOvo.AbsolutePosition.Y - scroll.AbsolutePosition.Y
 			local novoY = math.max(0, scroll.CanvasPosition.Y + rel - scroll.AbsoluteSize.Y * 0.4)
-			pcall(function() scroll.CanvasPosition = Vector2.new(0, novoY) end) -- v76: rola a lista ate o Ovo
+			pcall(function() scroll.CanvasPosition = Vector2.new(0, novoY) end) -- v77: rola a lista ate o Ovo
 			task.wait(0.45)
 		end
-		local centro = labelOvo.AbsolutePosition + labelOvo.AbsoluteSize / 2
-		local vx, vy = centro.X, centro.Y
-		local ok = pcall(function() -- v76: clique real no centro da linha
+		local function ovoNaMao()
+			local char = player.Character
+			return char and char:FindFirstChild("Egg") ~= nil
+		end
+		local function centroOvo()
+			return labelOvo.AbsolutePosition + labelOvo.AbsoluteSize / 2 -- v77: centro recalculado apos o scroll
+		end
+		local centro = centroOvo()
+		pcall(function() -- v77: clique 1 real via VirtualInputManager (o pcall OK nao garante acerto; por isso os proximos passos conferem a mao)
 			local vim = game:GetService("VirtualInputManager")
-			vim:SendMouseButtonEvent(vx, vy, 0, true, game, 0)
+			vim:SendMouseButtonEvent(centro.X, centro.Y, 0, true, game, 0)
 			task.wait(0.08)
-			vim:SendMouseButtonEvent(vx, vy, 0, false, game, 0)
+			vim:SendMouseButtonEvent(centro.X, centro.Y, 0, false, game, 0)
 		end)
-		if not ok then
-			local botaoOvo = labelOvo
-			while botaoOvo and not botaoOvo:IsA("GuiButton") and botaoOvo ~= janela do botaoOvo = botaoOvo.Parent end
-			if botaoOvo and botaoOvo:IsA("GuiButton") then
-				if type(firesignal) == "function" then ok = pcall(firesignal, botaoOvo.MouseButton1Click) end
-			end
+		task.wait(0.6)
+		if ovoNaMao() then return true end
+		local botaoOvo = labelOvo
+		while botaoOvo and not botaoOvo:IsA("GuiButton") and botaoOvo ~= janela do botaoOvo = botaoOvo.Parent end
+		if botaoOvo and botaoOvo:IsA("GuiButton") and type(firesignal) == "function" then -- v77: clique 2 pelo sinal (independe de coordenada/animacao)
+			pcall(firesignal, botaoOvo.MouseButton1Click)
+			task.wait(0.6)
+			if ovoNaMao() then return true end
+			pcall(firesignal, botaoOvo.Activated)
+			task.wait(0.6)
+			if ovoNaMao() then return true end
 		end
-		if not ok and type(mousemoveabs) == "function" then
-			pcall(mousemoveabs, vx, vy)
-			task.wait(0.1)
-			if type(mouse1press) == "function" and type(mouse1release) == "function" then ok = pcall(function() mouse1press(); task.wait(0.08); mouse1release() end)
-			elseif type(mouse1click) == "function" then ok = pcall(mouse1click) end
+		if type(mousemoveabs) == "function" then -- v77: clique 3 mouse do executor no centro recalculado
+			local c2 = centroOvo()
+			pcall(mousemoveabs, c2.X, c2.Y)
+			task.wait(0.15)
+			if type(mouse1press) == "function" and type(mouse1release) == "function" then pcall(function() mouse1press(); task.wait(0.08); mouse1release() end)
+			elseif type(mouse1click) == "function" then pcall(mouse1click) end
+			task.wait(0.6)
 		end
-		return ok
+		return ovoNaMao()
 	end
 	setFarmStatus("Pegando ovo na geladeira...")
 	local charEgg = nil
