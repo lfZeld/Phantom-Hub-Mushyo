@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v70)
+-- PHANTOM HUB V1.0 (Testes v71)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v70",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v71",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -10727,40 +10727,99 @@ local function cicloFarm()
 	end
 	irParaPonto(GELADEIRA_POS, fridge and fridge:GetPivot().Position) -- v48: ponto exato, sem atravessar a parede
 	task.wait(0.35)
-	-- v69 (Testes): abre a geladeira e SO pega quando o titulo Geladeira esta visivel (sessao pronta)
+	-- v71 (Testes): abre a geladeira, ROLA a lista ate o Ovo e CLICA nele (igual manual); remote direto vira fallback
 	local evRemote = nil
 	do
 		local mods = game:GetService("ReplicatedStorage"):FindFirstChild("Modules")
 		local evts = mods and mods:FindFirstChild("Events")
 		evRemote = evts and evts:FindFirstChild("RemoteEvent")
 	end
-	local function geladeiraVisivel()
+	local function janelaGeladeira()
 		local pg = player:FindFirstChild("PlayerGui")
-		if not pg then return false end
+		if not pg then return nil end
+		local alvo = nil
 		for _, dd in ipairs(pg:GetDescendants()) do
-			if dd:IsA("TextLabel") and guiVisivelNaTela(dd) and string.find(dd.Text or "", "Geladeira", 1, true) then return true end -- v70: titulo tem emoji/texto junto, so contem casa
+			if dd:IsA("TextBox") and (dd.PlaceholderText or "") == "Pesquisar" and guiVisivelNaTela(dd) then alvo = dd; break end -- v71: campo Pesquisar e assinatura unica da janela
 		end
-		return false
+		if not alvo then
+			for _, dd in ipairs(pg:GetDescendants()) do
+				if (dd:IsA("TextLabel") or dd:IsA("TextButton")) and guiVisivelNaTela(dd) and string.find(dd.Text or "", "Geladeira", 1, true) then alvo = dd; break end
+			end
+		end
+		if not alvo then return nil end
+		local raiz = alvo
+		while raiz.Parent and not raiz.Parent:IsA("ScreenGui") and raiz.Parent ~= pg do raiz = raiz.Parent end
+		return raiz
 	end
-	local tAbertura = os.clock()
-	local ultimaTentativaAbertura = 0
-	while farmOn and os.clock() - tAbertura < 6 do -- v70: mais tempo p/ abrir sem redisparar o Door em cima da abertura
-		if geladeiraVisivel() then break end
-		if os.clock() - ultimaTentativaAbertura >= 2 then -- v70: redisparo do Door so apos 2s (era 1s e alternava abre/fecha)
-			ultimaTentativaAbertura = os.clock()
+	local janela = janelaGeladeira()
+	if not janela then
+		for tentativa = 1, 2 do -- v71: no maximo 2 disparos do Door (toggle); o poll detecta a janela pelo Pesquisar
 			if evRemote then pcall(function() evRemote:FireServer("Door", "RefrigeratorDoor", "Open") end) end
+			local tJ = os.clock()
+			while farmOn and os.clock() - tJ < 3 do
+				janela = janelaGeladeira()
+				if janela then break end
+				task.wait(0.2)
+			end
+			if janela then break end
 		end
-		task.wait(0.2)
 	end
 	setFarmStatus("Pegando ovo na geladeira...")
-	BlinkRemote:FireServer(buffer.fromstring("x"), {eggInst})
-	local t0 = os.clock()
 	local charEgg = nil
-	while farmOn and os.clock() - t0 < 3 do
-		local char = player.Character
-		charEgg = char and char:FindFirstChild("Egg")
-		if charEgg then break end
-		task.wait(0.1)
+	local function esperarOvoNaMao(seg)
+		local t0 = os.clock()
+		while farmOn and os.clock() - t0 < seg do
+			local char = player.Character
+			local e = char and char:FindFirstChild("Egg")
+			if e then return e end
+			task.wait(0.1)
+		end
+		return nil
+	end
+	if janela then
+		local labelOvo = nil
+		for _, dd in ipairs(janela:GetDescendants()) do
+			if (dd:IsA("TextLabel") or dd:IsA("TextButton")) and (dd.Text or ""):match("^%s*Ovo%s*$") then labelOvo = dd; break end -- v71: linha do Ovo na lista (fica abaixo da dobra)
+		end
+		if labelOvo then
+			local scroll = labelOvo.Parent
+			while scroll and not scroll:IsA("ScrollingFrame") do scroll = scroll.Parent end
+			if scroll then
+				local rel = labelOvo.AbsolutePosition.Y - scroll.AbsolutePosition.Y
+				local novoY = math.max(0, scroll.CanvasPosition.Y + rel - scroll.AbsoluteSize.Y * 0.4)
+				pcall(function() scroll.CanvasPosition = Vector2.new(0, novoY) end) -- v71: rola a lista ate o Ovo
+				task.wait(0.45)
+			end
+			local centro = labelOvo.AbsolutePosition + labelOvo.AbsoluteSize / 2
+			local vx, vy = centro.X, centro.Y
+			local clicou = false
+			local okVim = pcall(function() -- v71: clique real via VirtualInputManager (coords de GUI)
+				local vim = game:GetService("VirtualInputManager")
+				vim:SendMouseButtonEvent(vx, vy, 0, true, game, 0)
+				task.wait(0.08)
+				vim:SendMouseButtonEvent(vx, vy, 0, false, game, 0)
+			end)
+			clicou = okVim
+			if not clicou and type(mousemoveabs) == "function" then
+				pcall(mousemoveabs, vx, vy)
+				task.wait(0.1)
+				if type(mouse1press) == "function" and type(mouse1release) == "function" then clicou = pcall(function() mouse1press(); task.wait(0.08); mouse1release() end)
+				elseif type(mouse1click) == "function" then clicou = pcall(mouse1click) end
+			end
+			if not clicou then
+				local botaoOvo = labelOvo
+				while botaoOvo and not botaoOvo:IsA("GuiButton") and botaoOvo ~= janela do botaoOvo = botaoOvo.Parent end
+				if botaoOvo and botaoOvo:IsA("GuiButton") then
+					if type(firesignal) == "function" then pcall(firesignal, botaoOvo.MouseButton1Click) end
+				end
+			end
+			charEgg = esperarOvoNaMao(2.5) -- v71: clique na linha = mesmo caminho do manual
+		end
+	end
+	if not charEgg and farmOn then
+		local eggFresco = intoFridge:FindFirstChild("Egg") or eggInst -- v71: instancia fresca apos abrir
+		BlinkRemote:FireServer(buffer.fromstring("x"), {eggFresco}) -- fallback remote direto
+		charEgg = esperarOvoNaMao(2)
 	end
 	if not farmOn then return false end
 	if not charEgg then
