@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v49)
+-- PHANTOM HUB V1.0 (Testes v50)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v49",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v50",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -10789,14 +10789,47 @@ local function cicloFarm()
 	end
 	local function abrirUtensilios()
 		local p = acharPromptUtensilios()
-		if not p then return nil end
-		if type(fireproximityprompt) == "function" then
-			pcall(fireproximityprompt, p)
-		else
-			pcall(function() p:InputHoldBegin(); task.wait(0.2); p:InputHoldEnd() end)
+		if p then
+			if type(fireproximityprompt) == "function" then
+				pcall(fireproximityprompt, p)
+			else
+				pcall(function() p:InputHoldBegin(); task.wait(0.2); p:InputHoldEnd() end)
+			end
+			task.wait(0.8)
+			local lblPrompt = acharLabelStatusUtensilios()
+			if lblPrompt then return lblPrompt end
 		end
-		task.wait(0.8)
-		return acharLabelStatusUtensilios()
+		-- v50: utensilios pode ser action do interactionsv2 (sem ProximityPrompt no workspace)
+		local clientRS = game:GetService("ReplicatedStorage"):FindFirstChild("Client")
+		local interV2 = clientRS and clientRS:FindFirstChild("interactionsv2")
+		local actionsFolder = interV2 and interV2:FindFirstChild("actions")
+		if not actionsFolder then return nil end
+		for _, mod in ipairs(actionsFolder:GetChildren()) do
+			local nomeMod = string.lower(mod.Name)
+			if string.find(nomeMod, "cook", 1, true) or string.find(nomeMod, "pan", 1, true) or string.find(nomeMod, "utensil", 1, true) or string.find(nomeMod, "kitchen", 1, true) or string.find(nomeMod, "cozinha", 1, true) then
+				local okReq, resMod = pcall(require, mod)
+				if okReq and type(resMod) == "table" then
+					for _, acao in pairs(resMod) do
+						if type(acao) == "table" and type(acao.OnActivated) == "function" then
+							local nomeAcao = ""
+							if type(acao.Name) == "function" then
+								local okN, valN = pcall(acao.Name)
+								if okN then nomeAcao = string.lower(tostring(valN)) end
+							elseif type(acao.Name) == "string" then
+								nomeAcao = string.lower(acao.Name)
+							end
+							if string.find(nomeAcao, "utensil", 1, true) or string.find(nomeAcao, "cozinha", 1, true) or string.find(nomeAcao, "cook", 1, true) or nomeAcao == "" then
+								pcall(acao.OnActivated)
+								task.wait(0.8)
+								local lbl2 = acharLabelStatusUtensilios()
+								if lbl2 then return lbl2 end
+							end
+						end
+					end
+				end
+			end
+		end
+		return nil
 	end
 	if not prontoLabel then
 		prontoLabel = abrirUtensilios()
