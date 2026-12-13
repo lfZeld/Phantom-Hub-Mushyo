@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v106)
+-- PHANTOM HUB V1.0 (Testes v107)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v106",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v107",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -11317,14 +11317,13 @@ local function cicloBolo()
 		boloProcessandoDesde = os.clock()
 		return true
 	end
-	if mixTable:GetAttribute("CanBeCollected") or mixTable:GetAttribute("BurnedResult") then -- v106: pronto -> coleta
-		local queimouBolo = mixTable:GetAttribute("BurnedResult") == true -- v106: queimou?
-		setFarmStatus(queimouBolo and "Bolo queimou..." or "Coletando bolo...") -- v106
+	if mixTable:GetAttribute("CanBeCollected") then -- v107: bolo e na mesa, sem fogao nao queima; pronto -> coleta e vende
+		setFarmStatus("Coletando bolo...")
 		BlinkRemote:FireServer(buffer.fromstring(string.char(31, 131)), {mixTable}) -- v106: coletar (usuario)
 		task.wait(0.6)
 		boloProcessando = false
-		if queimouBolo then jogarNoLixo() else venderOvo("bolo") end -- v106: queimou -> lixo; senao vende no vendedor ate vender
-		for k in pairs(boloFeitos) do boloFeitos[k] = nil end -- v106: recomeca do ovo
+		venderOvo("bolo") -- v107: vendedor ate vender e voltar
+		for k in pairs(boloFeitos) do boloFeitos[k] = nil end -- v107: recomeca do ovo
 		return true
 	end
 	if mixTable:GetAttribute("Processing") or mixTable:GetAttribute("Busy") then
