@@ -1480,7 +1480,7 @@ task.spawn(function()
             end
         end
 
-        task.wait(0.1)
+        task.wait(enabled and 0.1 or 0.5)
     end
 end)
 
