@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v62)
+-- PHANTOM HUB V1.0 (Testes v63)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v62",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v63",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -10678,7 +10678,8 @@ local function coletarPanela(pan)
 	BlinkRemote:FireServer(buffer.fromstring(string.char(31, 8)), {pan})
 end
 
-local function guiVisivelNaTela(obj) -- v58 (Testes): so conta visivel se nenhum ancestral esta escondido
+local function guiVisivelNaTela(obj) -- v63 (Testes): destruido/sem pai nao conta como visivel
+	if not obj or not obj.Parent then return false end
 	local o = obj
 	while o and o:IsA("GuiObject") do
 		if o.Visible == false then return false end
