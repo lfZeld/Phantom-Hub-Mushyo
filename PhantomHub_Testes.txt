@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v109)
+-- PHANTOM HUB V1.0 (Testes v111)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v109",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v111",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -1266,7 +1266,7 @@ S.snakeTab=button(sidebar,"🐍 Snake",7,192,128,34)
 S.snakeTab.TextXAlignment=Enum.TextXAlignment.Left
 create("UIPadding",S.snakeTab,{PaddingLeft=UDim.new(0,5)})
 label(sidebar,"📱",115,192,20,34,12,purple)
-S.settingsPage=create("Frame",frame,{Position=UDim2.fromOffset(162,52),Size=UDim2.fromOffset(318,578),BackgroundTransparency=1,Visible=false})
+S.settingsPage=create("Frame",frame,{Position=UDim2.fromOffset(162,52),Size=UDim2.fromOffset(318,614),BackgroundTransparency=1,Visible=false}) -- v111: altura p/ caber o switch AFK
 S.settingsTab=button(sidebar,"⚙ Configurações",7,424,128,34) -- v97: ultimo da sidebar
 S.settingsTab.TextSize=11
 S.adminPage=create("Frame",frame,{Position=UDim2.fromOffset(162,52),Size=UDim2.fromOffset(318,254),BackgroundTransparency=1,Visible=false})
@@ -10145,7 +10145,7 @@ local cfgBox
 		return lerArquivo(nome) ~= nil
 	end
 
-	local refreshAutoLoad, refreshAutoSafe
+	local refreshAutoLoad, refreshAutoSafe, refreshAfkClick -- v111: refresh do switch AFK
 
 	local function refreshCfgButtons()
 		if refreshAutoLoad then refreshAutoLoad(cfgState.AutoLoad) end
@@ -10155,6 +10155,7 @@ local cfgBox
 	local function coletar()
 		local cfg = { AutoSafe = cfgState.AutoSafe, AutoLoad = cfgState.AutoLoad, Name = nomeAtualCfg, Values = {} }
 		cfg.Values.HubBindKey = S.bindKey.Name
+		cfg.Values.AfkClick = env.PhantomAfkOn == true -- v111: persiste nas configs
 		cfg.Values.AutoGrab = {
 			Enabled = S.enabled, ShowCircle = S.showCircle, ShowHighlight = S.showHighlight,
 			AdaptivePing = S.adaptivePing, Anticipation = S.anticipation, NoCooldown = env.PhantomNoCooldown == true, ThrowBack = env.PhantomThrowBack == true
@@ -10186,6 +10187,10 @@ local cfgBox
 			if type(v.HubBindKey) == "string" then
 				local kc = Enum.KeyCode[v.HubBindKey]
 				if kc then S.bindKey = kc; if S.bindButton then S.bindButton.Text = S.bindKey.Name end end
+			end
+			if type(v.AfkClick) == "boolean" then -- v111
+				env.PhantomAfkOn = v.AfkClick
+				if refreshAfkClick then refreshAfkClick(v.AfkClick) end
 			end
 			if type(v.AutoGrab) == "table" then
 				local ag = v.AutoGrab
@@ -10476,6 +10481,27 @@ local btnApagar = button(S.settingsPage, "Apagar", 239, 338, 71, 32)
 		cfgState.AutoSafe = state
 		refreshCfgButtons()
 		salvarFlags()
+	end)
+
+	refreshAfkClick = criarSwitchCfg("AFK Click (6 min)", 576, false, function(state) -- v111 (Testes)
+		env.PhantomAfkOn = state
+	end)
+	task.spawn(function() -- v111: 1 click no centro da tela a cada 6 minutos enquanto ligado
+		while true do
+			task.wait(360)
+			if env.PhantomAfkOn then
+				pcall(function()
+					local vu = game:GetService("VirtualUser")
+					local cam = workspace.CurrentCamera
+					local vp = cam and cam.ViewportSize
+					local cx = vp and vp.X / 2 or 0
+					local cy = vp and vp.Y / 2 or 0
+					vu:SendMouseButtonEvent(cx, cy, 0, true, game, 0)
+					task.wait(0.08)
+					vu:SendMouseButtonEvent(cx, cy, 0, false, game, 0)
+				end)
+			end
+		end
 	end)
 
 	refreshCfgButtons()
