@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v96)
+-- PHANTOM HUB V1.0 (Testes v97)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v96",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v97",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -1267,14 +1267,14 @@ S.snakeTab.TextXAlignment=Enum.TextXAlignment.Left
 create("UIPadding",S.snakeTab,{PaddingLeft=UDim.new(0,5)})
 label(sidebar,"📱",115,192,20,34,12,purple)
 S.settingsPage=create("Frame",frame,{Position=UDim2.fromOffset(162,52),Size=UDim2.fromOffset(318,578),BackgroundTransparency=1,Visible=false})
-S.settingsTab=button(sidebar,"⚙ Configurações",7,322,128,34)
+S.settingsTab=button(sidebar,"⚙ Configurações",7,424,128,34) -- v97: ultimo da sidebar
 S.settingsTab.TextSize=11
 S.adminPage=create("Frame",frame,{Position=UDim2.fromOffset(162,52),Size=UDim2.fromOffset(318,254),BackgroundTransparency=1,Visible=false})
-S.adminTab=button(sidebar,"Admin detection Esp",7,358,128,24)
+S.adminTab=button(sidebar,"Admin detection Esp",7,392,128,24) -- v97: logo acima das Configuracoes
 S.adminTab.TextSize=9
 do
     local easterPageRef=create("Frame",frame,{Name="EasterEggsPage",Position=UDim2.fromOffset(162,52),Size=UDim2.fromOffset(318,254),BackgroundTransparency=1,Visible=false})
-    local easterTabRef=button(sidebar,"🥚 Item Spawn",7,388,128,32)
+    local easterTabRef=button(sidebar,"🥚 Item Spawn",7,272,128,32) -- v97: sobe p/ nao ficar entre Admin e Configuracoes
     easterTabRef.Name="EasterEggsTab"
     easterTabRef.TextSize=11
 end
@@ -1316,13 +1316,13 @@ end
 do
 	local okFarmTab, errFarmTab = pcall(function() -- v40 resiliente: se falhar, o hub carrega o resto e o warn mostra a linha
 		local farmPageRef=create("Frame",frame,{Name="FarmPage",Position=UDim2.fromOffset(162,52),Size=UDim2.fromOffset(318,254),BackgroundTransparency=1,Visible=false})
-		local farmTabRef=button(sidebar,"🍳 Farm Ovos",7,424,128,32)
+		local farmTabRef=button(sidebar,"Farms",7,312,128,32) -- v97: aba renomeada e reposicionada (acima do Aim Lock)
 		farmTabRef.Name="FarmTab"
 		farmTabRef.TextSize=11
 	end)
 	if not okFarmTab then warn("[FarmOvo] erro criando aba farm: " .. tostring(errFarmTab)) end
 end
-local aimTab=button(sidebar,"Aim Lock",7,282,128,34)
+local aimTab=button(sidebar,"Aim Lock",7,352,128,34) -- v97: abaixo do Farms
 do
 	local escalaOrig = {}
 local function registrarOrigens(pg)
