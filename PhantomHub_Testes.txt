@@ -8025,6 +8025,7 @@ local function setAutoBrush(estado)
 	if not autoLigado then
 		for _, seg in ipairs(rangeSegs) do seg.Transparency = 1 end
 		if markerPart then markerPart.Transparency = 1 end
+		for _, seg in ipairs(markerRingSegs) do seg.Transparency = 1 end -- v24: anel nao fica pra tras ao desligar
 		pincelEscondido = true
 	end
 end
