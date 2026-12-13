@@ -7649,8 +7649,9 @@ local function cabeBuracoBase(char, pos, normal, inst, yRef, modo)
 	-- se o centro caiu num vao (fresta da ponte), as bordas vem do deck
 	-- e a diferenca de altura reprova o ponto em vez de pintar embaixo.
 	local origemBordaY = math.max(pos.Y, yRef or pos.Y) + 5
-	for i = 1, 4 do
-		local a = (i - 1) * math.pi / 2
+	-- deteccao v8 (Testes): 8 amostras (a ponte e diagonal; 4 cardinais perdiam a borda)
+	for i = 1, 8 do
+		local a = (i - 1) * math.pi / 4
 		local sx = pos.X + math.cos(a) * HOLE_RADIUS
 		local sz = pos.Z + math.sin(a) * HOLE_RADIUS
 		local sPos, sNormal, sInst = getGroundAt(char, Vector3.new(sx, origemBordaY, sz))
@@ -7658,6 +7659,16 @@ local function cabeBuracoBase(char, pos, normal, inst, yRef, modo)
 		if math.abs(sPos.Y - pos.Y) > 1.5 then return false, "buraco nao cabe (borda)" end
 		local okS = podeColocarBuraco(sPos, sNormal, sInst, pos.Y, modo)
 		if not okS then return false, "buraco nao cabe (borda)" end
+	end
+	-- deteccao v8 (Testes): servidor recusa buraco perto de outro personagem
+	for _, plr in ipairs(Players:GetPlayers()) do
+		local ch = plr.Character
+		if ch and ch ~= char and plr ~= player then
+			local r = getRoot(ch)
+			if r and math.abs(r.Position.Y - pos.Y) < 6 and Vector3.new(pos.X - r.Position.X, 0, pos.Z - r.Position.Z).Magnitude < 4.5 then
+				return false, "perto de outro personagem"
+			end
+		end
 	end
 	return true, "ok"
 end
