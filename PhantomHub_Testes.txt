@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v98)
+-- PHANTOM HUB V1.0 (Testes v99)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v98",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v99",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -10655,8 +10655,14 @@ local function jogarNoLixo() -- v98 (Testes): so quando queima - TP lixo + remot
 	local trash = chicken and chicken:FindFirstChild("Trash")
 	local alvoLixo = nil
 	if trash then local okT, pivT = pcall(function() return trash:GetPivot().Position end); if okT then alvoLixo = pivT end end
-	irParaPonto(LIXO_POS, alvoLixo)
-	task.wait(0.35)
+	irParaPonto(LIXO_POS, alvoLixo) -- v99: PRIMEIRO o TP pro lixo
+	local tLixo = os.clock()
+	while os.clock() - tLixo < 2 do -- v99: so joga fora depois que chegou no ponto
+		local charL = player.Character
+		local rootL = charL and charL:FindFirstChild("HumanoidRootPart")
+		if rootL and (rootL.Position - LIXO_POS).Magnitude < 3 then break end
+		task.wait(0.1)
+	end
 	setFarmStatus("Jogando comida queimada no lixo...")
 	if trash then BlinkRemote:FireServer(buffer.fromstring(string.char(34)), {trash}) end -- v98: log do lixo (capturado pelo usuario)
 	task.wait(0.5)
