@@ -718,6 +718,7 @@ do
 
     task.spawn(function()
         while adminRunning do
+            if Settings.ESPEnabled then
             local camera = workspace.CurrentCamera
             if camera then
                 local cameraPosition = camera.CFrame.Position
@@ -731,6 +732,7 @@ do
                     end
                     ApplyESPState(data)
                 end
+            end
             end
             task.wait(Settings.UpdateInterval)
         end
