@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v57)
+-- PHANTOM HUB V1.0 (Testes v58)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v57",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v58",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -10650,38 +10650,12 @@ local function venderOvo()
 	for _, dd in ipairs(merchant:GetDescendants()) do
 		if dd:IsA("ProximityPrompt") then prompt = dd; break end
 	end
-	-- v53: so vende com o dialogo confirmado na tela (remote sem dialogo = "cannot be sold here")
-	local function botaoVenderVisivel()
-		local pg = player:FindFirstChild("PlayerGui")
-		if not pg then return nil end
-		for _, dd in ipairs(pg:GetDescendants()) do
-			if dd:IsA("TextButton") and string.find(dd.Text or "", "Vender por", 1, true) then return dd end
-		end
-		return nil
+	if prompt then
+		local okTrig = false
+		if type(fireproximityprompt) == "function" then okTrig = pcall(fireproximityprompt, prompt) end
+		if not okTrig then pcall(function() prompt:InputHoldBegin(); task.wait(0.15); prompt:InputHoldEnd() end) end
 	end
-	local botaoVender = nil
-	for tentativa = 1, 3 do
-		if prompt then
-			if tentativa == 1 then
-				pcall(function() prompt:InputHoldBegin(); task.wait(0.2); prompt:InputHoldEnd() end)
-			elseif type(fireproximityprompt) == "function" then
-				pcall(fireproximityprompt, prompt)
-			else
-				pcall(function() prompt:InputHoldBegin(); task.wait(0.2); prompt:InputHoldEnd() end)
-			end
-		end
-		local tBusca = os.clock()
-		while os.clock() - tBusca < 2 do
-			botaoVender = botaoVenderVisivel()
-			if botaoVender then break end
-			task.wait(0.25)
-		end
-		if botaoVender then break end
-	end
-	if not botaoVender then
-		setFarmStatus("Dialogo do vendedor nao abriu...")
-		return false
-	end
+	task.wait(0.7)
 	-- v47: remote exato do clique em Vender (capturado pelo usuario): buffer 33,2,0,0,0 sem args
 	setFarmStatus("Vendendo ovo...")
 	BlinkRemote:FireServer(buffer.fromstring(string.char(33, 2, 0, 0, 0)), {})
@@ -10689,64 +10663,22 @@ local function venderOvo()
 	return true
 end
 
-local function guiVisivelNaTela(obj) -- v55 (Testes): so conta visivel se nenhum ancestral esta escondido
-	local o = obj
-	while o and o:IsA("GuiObject") do
-		if o.Visible == false then return false end
-		o = o.Parent
-	end
-	return true
-end
-
-local function clicarBotaoGui(parcial)
-	-- v49 (Testes): localiza botao da GUI pelo texto e clica (Activated, depois MouseButton1Click)
-	local pg = player:FindFirstChild("PlayerGui")
-	if not pg then return false end
-	local botao = nil
-	for _, dd in ipairs(pg:GetDescendants()) do
-		if dd:IsA("TextButton") and guiVisivelNaTela(dd) and string.find(dd.Text or "", parcial, 1, true) then botao = dd; break end -- v55: so o Desligar visivel (o do pronto), nao o de outra estacao escondido
-	end
-	if not botao then
-		for _, dd in ipairs(pg:GetDescendants()) do
-			if dd:IsA("TextLabel") and guiVisivelNaTela(dd) and string.find(dd.Text or "", parcial, 1, true) then -- v55
-				local o = dd
-				while o and not o:IsA("GuiButton") do o = o.Parent end
-				if o then botao = o end
-				break
-			end
-		end
-	end
-	if not botao then return false end
-	-- v54: so dispara sinais que tem conexao (Activated vazio nao conta como clique)
-	if type(getconnections) == "function" then
-		local clicou = false
-		for _, sig in ipairs({botao.Activated, botao.MouseButton1Click}) do
-			local conns = getconnections(sig)
-			if conns and #conns > 0 then
-				for _, conn in ipairs(conns) do if pcall(conn.Function) then clicou = true end end
-			end
-		end
-		if clicou then return true end
-	end
-	if type(firesignal) == "function" then
-		local okA = pcall(firesignal, botao.Activated)
-		task.wait(0.2)
-		if botao.Parent then pcall(firesignal, botao.MouseButton1Click) end
-		return okA
-	end
-	return false
-end
-
 local function coletarPanela(pan)
-	-- v49: clica o botao Desligar da interface assim que aparece (localizado pelo texto)
-	local clicouDesligarGui = clicarBotaoGui("Desligar")
-	if clicouDesligarGui then task.wait(0.3) end
 	-- v45: 24,32 = desligar (capturado no momento em que o botao Desligar aparece); depois 30,7 e 31,8 coletar
 	BlinkRemote:FireServer(buffer.fromstring(string.char(24, 32)), {pan})
 	task.wait(0.15)
 	BlinkRemote:FireServer(buffer.fromstring(string.char(30, 7)), {pan})
 	task.wait(0.25)
 	BlinkRemote:FireServer(buffer.fromstring(string.char(31, 8)), {pan})
+end
+
+local function guiVisivelNaTela(obj) -- v58 (Testes): so conta visivel se nenhum ancestral esta escondido
+	local o = obj
+	while o and o:IsA("GuiObject") do
+		if o.Visible == false then return false end
+		o = o.Parent
+	end
+	return true
 end
 
 local function acharLabelStatusUtensilios()
@@ -10756,16 +10688,11 @@ local function acharLabelStatusUtensilios()
 	for _, dd in ipairs(pg:GetDescendants()) do
 		if dd:IsA("TextLabel") then
 			local t = dd.Text or ""
-			if guiVisivelNaTela(dd) and string.find(t, "Pronto para desligar", 1, true) then return dd end -- v57: so label visivel conta
-			if not achouProcessando and guiVisivelNaTela(dd) and string.find(t, "Processando", 1, true) then achouProcessando = dd end -- v57
+			if guiVisivelNaTela(dd) and string.find(t, "Pronto para desligar", 1, true) then return dd end -- v58: so label visivel conta
+			if not achouProcessando and guiVisivelNaTela(dd) and string.find(t, "Processando", 1, true) then achouProcessando = dd end -- v58
 		end
 	end
 	return achouProcessando
-end
-
-local function painelUtensiliosVisivel(lbl) -- v55: so conta como fechado se o label foi destruido (Visible=false de ancestral nao conta)
-	if not lbl or not lbl.Parent then return false end
-	return true
 end
 
 local function cicloFarm()
@@ -10827,60 +10754,24 @@ local function cicloFarm()
 		if cookwareObj then
 			for _, dd in ipairs(cookwareObj:GetDescendants()) do
 				if dd:IsA("ProximityPrompt") then
-					if dd.Name == "OpenProcessorContainer" then return dd end -- v51: prompt exato dos Utensilios (filho do Part do Cookware)
 					if not primeiroPrompt then primeiroPrompt = dd end
 					local txtP = string.lower((dd.ActionText or "") .. " " .. (dd.ObjectText or ""))
-					if string.find(txtP, "utensilios", 1, true) or string.find(txtP, "cozinha", 1, true) or string.find(txtP, "cookware", 1, true) then return dd end -- v51: ActionText=Cookware ObjectText=Open cookware
+					if string.find(txtP, "utensilios", 1, true) or string.find(txtP, "cozinha", 1, true) then return dd end
 				end
 			end
 		end
 		return primeiroPrompt
 	end
 	local function abrirUtensilios()
-		local lblJa = acharLabelStatusUtensilios() -- v54: menu ja aberto (manual ou do ciclo) nao redispara o prompt (toggle fecharia)
-		if lblJa and guiVisivelNaTela(lblJa) then return lblJa end -- v56: label escondido nao conta (painel fechado precisa reabrir pelo prompt)
 		local p = acharPromptUtensilios()
-		if p then
-			if type(fireproximityprompt) == "function" then
-				pcall(fireproximityprompt, p)
-			else
-				pcall(function() p:InputHoldBegin(); task.wait(0.2); p:InputHoldEnd() end)
-			end
-			task.wait(0.8)
-			local lblPrompt = acharLabelStatusUtensilios()
-			if lblPrompt then return lblPrompt end
+		if not p then return nil end
+		if type(fireproximityprompt) == "function" then
+			pcall(fireproximityprompt, p)
+		else
+			pcall(function() p:InputHoldBegin(); task.wait(0.2); p:InputHoldEnd() end)
 		end
-		-- v50: utensilios pode ser action do interactionsv2 (sem ProximityPrompt no workspace)
-		local clientRS = game:GetService("ReplicatedStorage"):FindFirstChild("Client")
-		local interV2 = clientRS and clientRS:FindFirstChild("interactionsv2")
-		local actionsFolder = interV2 and interV2:FindFirstChild("actions")
-		if not actionsFolder then return nil end
-		for _, mod in ipairs(actionsFolder:GetChildren()) do
-			local nomeMod = string.lower(mod.Name)
-			if string.find(nomeMod, "cook", 1, true) or string.find(nomeMod, "pan", 1, true) or string.find(nomeMod, "utensil", 1, true) or string.find(nomeMod, "kitchen", 1, true) or string.find(nomeMod, "cozinha", 1, true) then
-				local okReq, resMod = pcall(require, mod)
-				if okReq and type(resMod) == "table" then
-					for _, acao in pairs(resMod) do
-						if type(acao) == "table" and type(acao.OnActivated) == "function" then
-							local nomeAcao = ""
-							if type(acao.Name) == "function" then
-								local okN, valN = pcall(acao.Name)
-								if okN then nomeAcao = string.lower(tostring(valN)) end
-							elseif type(acao.Name) == "string" then
-								nomeAcao = string.lower(acao.Name)
-							end
-							if string.find(nomeAcao, "utensil", 1, true) or string.find(nomeAcao, "cozinha", 1, true) or string.find(nomeAcao, "cook", 1, true) or nomeAcao == "" then
-								pcall(acao.OnActivated)
-								task.wait(0.8)
-								local lbl2 = acharLabelStatusUtensilios()
-								if lbl2 then return lbl2 end
-							end
-						end
-					end
-				end
-			end
-		end
-		return nil
+		task.wait(0.8)
+		return acharLabelStatusUtensilios()
 	end
 	if not prontoLabel then
 		prontoLabel = abrirUtensilios()
@@ -10889,7 +10780,7 @@ local function cicloFarm()
 	local pronto = false
 	local tentouReligar = false
 	local tentouReabrir = false -- v48: reabre Utensilios se o label nao apareceu
-	local ultimaReabertura = 0 -- v52: throttle da reabertura do painel
+	local ultimaReabertura = 0 -- v58: throttle da reabertura do painel
 	local viuProcessing = false -- v42: pronto tambem quando o Processing cai apos ter ligado
 	while farmOn do
 		if pan:GetAttribute("CanBeCollected") or pan:GetAttribute("BurnedResult") then
@@ -10900,9 +10791,9 @@ local function cicloFarm()
 			pronto = true -- v47: botao Desligar apareceu -> desligar agora, antes de queimar
 			break
 		end
-		if prontoLabel and not guiVisivelNaTela(prontoLabel) and os.clock() - ultimaReabertura > ((os.clock() - t1 > 20) and 0.8 or 2) then -- v56: painel escondido -> reabre (throttle menor na reta final)
+		if prontoLabel and not guiVisivelNaTela(prontoLabel) and os.clock() - ultimaReabertura > ((os.clock() - t1 > 20) and 0.8 or 2) then -- v58: painel fechou sozinho -> reabre
 			ultimaReabertura = os.clock()
-			prontoLabel = acharLabelStatusUtensilios() or abrirUtensilios() -- v54: se voce reabriu manual, so recacheia (nao dispara o prompt de novo)
+			prontoLabel = acharLabelStatusUtensilios() or abrirUtensilios() -- v58: menu aberto na mao so recacheia; escondido abre pelo prompt
 		end
 		if not prontoLabel and not tentouReabrir and os.clock() - t1 > 2 then -- v48: menu nao abriu na primeira, tenta de novo
 			tentouReabrir = true
@@ -10912,10 +10803,6 @@ local function cicloFarm()
 			viuProcessing = true
 		elseif viuProcessing then -- v44: Processing caiu = pronto (independente do Busy)
 			pronto = true -- desligou/pronto: sai pro desligar+coletar agora, antes de queimar
-			break
-		end
-		if viuProcessing and os.clock() - t1 > 26 then -- v53: tempo de cozimento do video -> desliga antes de queimar
-			pronto = true
 			break
 		end
 		if not tentouReligar and not viuProcessing and not pan:GetAttribute("Busy") and os.clock() - t1 > 1.5 then
