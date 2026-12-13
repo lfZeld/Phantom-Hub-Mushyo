@@ -2478,7 +2478,10 @@ connect(RunService.RenderStepped,function()
 
         elseif u then
 
-            v = z()
+            if os.clock() - (env.PhantomAimUltimaBusca or 0) > 0.2 then
+                env.PhantomAimUltimaBusca = os.clock()
+                v = z()
+            end
             lastUltState = false
             targetLine.Visible = false
             statsFrame.Visible = false
