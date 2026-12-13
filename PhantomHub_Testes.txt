@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v120)
+-- PHANTOM HUB V1.0 (Testes v121)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v120",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v121",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -10713,6 +10713,20 @@ local function equiparPrato()
 	end
 end
 
+local function temRottenDishNaMao() -- v121 (Testes): gororoba "Rotten Dish" na mao/mochila agora (merchant nao compra)
+	local char = player.Character
+	local bp = player:FindFirstChildOfClass("Backpack")
+	for _, lugar in ipairs({char, bp}) do
+		if lugar then
+			if lugar:FindFirstChild("Rotten Dish") then return true end
+			for _, obj in ipairs(lugar:GetChildren()) do
+				if obj:IsA("Tool") and (obj:GetAttribute("ItemId") == "RottenDish" or obj:GetAttribute("IngredientName") == "RottenDish") then return true end
+			end
+		end
+	end
+	return false
+end
+
 local function temBurnedDishNaMao() -- v101 (Testes): Burned Dish na mao/mochila AGORA (sem espera)
 	local char = player.Character
 	local bp = player:FindFirstChildOfClass("Backpack")
@@ -10735,10 +10749,10 @@ local function jogarNoLixo() -- v100 (Testes): TP+remote SO com o Burned Dish na
 		local bpB = player:FindFirstChildOfClass("Backpack")
 		for _, lugar in ipairs({charB, bpB}) do
 			if lugar and not burnedDish then
-				burnedDish = lugar:FindFirstChild("Burned Dish")
+				burnedDish = lugar:FindFirstChild("Burned Dish") or lugar:FindFirstChild("Rotten Dish") -- v121: queimado ou gororoba
 				if not burnedDish then
 					for _, obj in ipairs(lugar:GetChildren()) do
-						if obj:IsA("Tool") and obj:GetAttribute("BurnedResult") == true then burnedDish = obj; break end -- v100: atributo do print
+						if obj:IsA("Tool") and (obj:GetAttribute("BurnedResult") == true or obj:GetAttribute("ItemId") == "RottenDish" or obj:GetAttribute("IngredientName") == "RottenDish") then burnedDish = obj; break end -- v100/v121: atributos do print
 					end
 				end
 			end
@@ -10787,6 +10801,7 @@ local function venderOvo(rotuloItem) -- v103 (Testes): fica no vendedor ate vend
 	local tentativas = 0
 	while farmOn or farmPipocaOn or farmBoloOn do -- v103/v108: fica aqui ate vender (ou desligarem o farm); sem o farmBoloOn o loop nunca entrava e nao vendia
 		tentativas = tentativas + 1
+		if temRottenDishNaMao() then jogarNoLixo(); break end -- v121: gororoba o merchant nao compra -> lixo e refaz a receita
 		equiparPrato()
 		if merchant then irParaVendedor(merchant) end -- v103: mantem no ponto do vendedor
 		local prompt = nil
@@ -10852,6 +10867,7 @@ local function cicloFarm()
 		return true
 	end
 	if temBurnedDishNaMao() then jogarNoLixo() end -- v101: ativou segurando Burned Dish -> lixo primeiro, depois retoma o farm
+	if temRottenDishNaMao() then jogarNoLixo() end -- v121: gororoba (Rotten Dish) na mao -> lixo, depois retoma a receita
 	if temPratoNaMao() then venderOvo() end -- v103: comecou segurando prato pronto -> vende primeiro, depois farma
 	if pan:GetAttribute("CanBeCollected") then
 		local queimouTopo = pan:GetAttribute("BurnedResult") == true -- v98: queimou?
@@ -11130,6 +11146,7 @@ local function cicloPipoca() -- v86 (Testes): sequencia estrita 1 evento por vez
 		return true
 	end
 	if temBurnedDishNaMao() then jogarNoLixo() end -- v101: ativou segurando Burned Dish -> lixo primeiro, depois retoma o farm
+	if temRottenDishNaMao() then jogarNoLixo() end -- v121: gororoba (Rotten Dish) na mao -> lixo, depois retoma a receita
 	if temPratoNaMao() then venderOvo("pipoca") end -- v103: comecou segurando prato pronto -> vende primeiro, depois farma
 	if medPan:GetAttribute("CanBeCollected") then
 		local queimouMedTopo = medPan:GetAttribute("BurnedResult") == true -- v98: queimou?
@@ -11287,6 +11304,7 @@ local function cicloBolo()
 		return true
 	end
 	if temBurnedDishNaMao() then jogarNoLixo() end -- v104: mesmo padrao dos outros farms
+	if temRottenDishNaMao() then jogarNoLixo() end -- v121: gororoba (Rotten Dish) na mao -> lixo, depois retoma a receita
 	if temPratoNaMao() then venderOvo("bolo"); for k in pairs(boloFeitos) do boloFeitos[k] = nil end end -- v104/v105: comecou segurando prato -> vende primeiro e reseta as etapas
 	local charP = player.Character -- v116: TP 1x ao voltar pro ponto; parado nao repete todo ciclo
 	local rootP = charP and charP:FindFirstChild("HumanoidRootPart")
