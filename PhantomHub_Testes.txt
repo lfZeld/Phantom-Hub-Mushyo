@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v47)
+-- PHANTOM HUB V1.0 (Testes v48)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v47",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v48",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -10522,6 +10522,7 @@ local BlinkRemote = game:GetService("ReplicatedStorage"):WaitForChild("BLINK_REL
 local FOGAO_POS = Vector3.new(5327, 253, -313) -- v43 (Testes): posicao do root em frente ao fogao/panela (dada pelo usuario)
 local DESLIGAR_POS = Vector3.new(5329, 253, -313) -- v46 (Testes): ponto parado ao desligar o farm (dado pelo usuario)
 local VENDEDOR_POS = Vector3.new(5237, 192, -101) -- v46 (Testes): ponto exato do root em frente ao comerciante (dado pelo usuario)
+local GELADEIRA_POS = Vector3.new(5325, 253, -322) -- v48 (Testes): ponto exato do root em frente a geladeira (dado pelo usuario; o pivot atravessava a parede)
 
 local farmOn = false
 local farmRodando = false
@@ -10709,7 +10710,7 @@ local function cicloFarm()
 		setFarmStatus("Aguardando ovo na geladeira...")
 		return true
 	end
-	irParaEstacao(fridge)
+	irParaPonto(GELADEIRA_POS, fridge and fridge:GetPivot().Position) -- v48: ponto exato, sem atravessar a parede
 	task.wait(0.35)
 	setFarmStatus("Pegando ovo na geladeira...")
 	BlinkRemote:FireServer(buffer.fromstring("x"), {eggInst})
@@ -10738,27 +10739,38 @@ local function cicloFarm()
 	BlinkRemote:FireServer(buffer.fromstring(string.char(29, 6)), {pan})
 	-- v47: abre o painel Utensilios p/ ler o status "Pronto para desligar" no momento exato
 	local prontoLabel = acharLabelStatusUtensilios()
-	if not prontoLabel then
+	local function acharPromptUtensilios() -- v48: prompt certo pelos textos (nao o primeiro)
 		local cookwareObj = pan.Parent
-		local promptUtensilios = nil
+		local primeiroPrompt = nil
 		if cookwareObj then
 			for _, dd in ipairs(cookwareObj:GetDescendants()) do
-				if dd:IsA("ProximityPrompt") then promptUtensilios = dd; break end
+				if dd:IsA("ProximityPrompt") then
+					if not primeiroPrompt then primeiroPrompt = dd end
+					local txtP = string.lower((dd.ActionText or "") .. " " .. (dd.ObjectText or ""))
+					if string.find(txtP, "utensilios", 1, true) or string.find(txtP, "cozinha", 1, true) then return dd end
+				end
 			end
 		end
-		if promptUtensilios then
-			if type(fireproximityprompt) == "function" then
-				pcall(fireproximityprompt, promptUtensilios)
-			else
-				pcall(function() promptUtensilios:InputHoldBegin(); task.wait(0.15); promptUtensilios:InputHoldEnd() end)
-			end
-			task.wait(0.6)
-			prontoLabel = acharLabelStatusUtensilios()
+		return primeiroPrompt
+	end
+	local function abrirUtensilios()
+		local p = acharPromptUtensilios()
+		if not p then return nil end
+		if type(fireproximityprompt) == "function" then
+			pcall(fireproximityprompt, p)
+		else
+			pcall(function() p:InputHoldBegin(); task.wait(0.2); p:InputHoldEnd() end)
 		end
+		task.wait(0.8)
+		return acharLabelStatusUtensilios()
+	end
+	if not prontoLabel then
+		prontoLabel = abrirUtensilios()
 	end
 	local t1 = os.clock()
 	local pronto = false
 	local tentouReligar = false
+	local tentouReabrir = false -- v48: reabre Utensilios se o label nao apareceu
 	local viuProcessing = false -- v42: pronto tambem quando o Processing cai apos ter ligado
 	while farmOn do
 		if pan:GetAttribute("CanBeCollected") or pan:GetAttribute("BurnedResult") then
@@ -10768,6 +10780,10 @@ local function cicloFarm()
 		if prontoLabel and string.find(prontoLabel.Text or "", "Pronto para desligar", 1, true) then
 			pronto = true -- v47: botao Desligar apareceu -> desligar agora, antes de queimar
 			break
+		end
+		if not prontoLabel and not tentouReabrir and os.clock() - t1 > 2 then -- v48: menu nao abriu na primeira, tenta de novo
+			tentouReabrir = true
+			prontoLabel = abrirUtensilios()
 		end
 		if pan:GetAttribute("Processing") then
 			viuProcessing = true
