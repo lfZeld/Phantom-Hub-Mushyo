@@ -1524,14 +1524,14 @@ local GAP_HALF = 3584
 local HORIZON = 48
 local BEAM_WIDTH = 20
 
-local MARGIN = 420
-local SAFE_CLEARANCE = 1500
+local MARGIN = 220
+local SAFE_CLEARANCE = 1200
 
-local UPPER_CLEARANCE = 2100
-local UPPER_PENALTY = 3
+local UPPER_CLEARANCE = 1450
+local UPPER_PENALTY = 1.5
 
 local MIN_FLAP_INTERVAL = 3
-local FLAP_PENALTY = 6
+local FLAP_PENALTY = 2
 
 local SEARCH_INTERVAL = 1
 
@@ -1699,7 +1699,7 @@ local function buildPrediction(state)
                 ) / speed
 
                 local blend = math.clamp(
-                    (5 - exitTicks) / 5,
+                    (8 - exitTicks) / 8,
                     0,
                     1
                 )
@@ -1708,7 +1708,7 @@ local function buildPrediction(state)
 
                 target +=
                     (nextTarget - target)
-                    * blend * 0.25
+                    * blend * 0.45
             end
         end
 
