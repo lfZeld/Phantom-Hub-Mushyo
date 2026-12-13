@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v93)
+-- PHANTOM HUB V1.0 (Testes v94)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v93",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v94",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -11024,8 +11024,23 @@ local function cicloPipoca() -- v86 (Testes): sequencia estrita 1 evento por vez
 	irParaPonto(MILHO_POS, fridge and fridge:GetPivot().Position) -- v92: TP inicial do milho assim que ativa (sua sequencia)
 	cornInst = intoFridge:FindFirstChild("Corn") or cornInst -- v87: fresco, SEM abrir a geladeira
 	setFarmStatus("Pegando milho na geladeira...")
-	BlinkRemote:FireServer(buffer.fromstring("x"), {cornInst}) -- v87: remote do milho sem abrir (pedido do usuario)
-	local milhoMao = esperarItemMao("Corn", 2)
+	local milhoMao = nil
+	local tMilho = os.clock()
+	while farmPipocaOn and not milhoMao and os.clock() - tMilho < 12 do -- v94: scan ate pegar DE VERDADE (fica aqui redisparando o remote)
+		cornInst = intoFridge:FindFirstChild("Corn") or cornInst
+		if cornInst then
+			local paiAntes = cornInst.Parent
+			BlinkRemote:FireServer(buffer.fromstring("x"), {cornInst}) -- v94: remote do milho (usuario), sem abrir
+			local tW = os.clock()
+			while farmPipocaOn and os.clock() - tW < 1.2 do
+				local charM = player.Character
+				local bpM = player:FindFirstChildOfClass("Backpack")
+				if cornInst.Parent ~= paiAntes and (cornInst.Parent == nil or cornInst.Parent == charM or cornInst.Parent == bpM) then milhoMao = cornInst; break end -- v94: essa instancia saiu da geladeira = pegou
+				task.wait(0.1)
+			end
+		end
+		if not milhoMao then task.wait(0.5) end -- v94: nao pegou -> redispara daqui mesmo, nao vai pra panela
+	end
 	if not farmPipocaOn then return false end
 	if not milhoMao then setFarmStatus("Nao pegou o milho (tenta de novo)..."); task.wait(1); return true end -- v86: backoff anti-spam de remote (ping)
 	task.wait(0.5) -- v92: delay depois de pegar o milho (sequencia rapida demais)
@@ -11051,8 +11066,24 @@ local function cicloPipoca() -- v86 (Testes): sequencia estrita 1 evento por vez
 	caseInst = caseNovo or caseInst
 	if caseInst.Name ~= "Popcorn Case" then setFarmStatus("Caixa nao localizada na prateleira (tenta de novo)..."); task.wait(1); return true end -- v91: nunca dispara o take com outro item
 	setFarmStatus("Pegando caixa de pipoca...")
-	BlinkRemote:FireServer(buffer.fromstring("x"), {caseInst}) -- v91: remote do Cobalt ({120} no GetChildren()[20] da Cabine.INTERACTIVE) apos o TP
-	local caixaMao = esperarItemMao("Popcorn Case", 2)
+	local caixaMao = nil
+	local tCaixa = os.clock()
+	while farmPipocaOn and not caixaMao and os.clock() - tCaixa < 12 do -- v94: scan ate pegar DE VERDADE (fica aqui redisparando o remote)
+		local _, _, _, _, caseNovo2 = resolverRefs()
+		caseInst = caseNovo2 or caseInst
+		if caseInst and caseInst.Name == "Popcorn Case" then
+			local paiAntes = caseInst.Parent
+			BlinkRemote:FireServer(buffer.fromstring("x"), {caseInst}) -- v94: remote da popcorn (usuario, GetChildren()[20])
+			local tW = os.clock()
+			while farmPipocaOn and os.clock() - tW < 1.2 do
+				local charC = player.Character
+				local bpC = player:FindFirstChildOfClass("Backpack")
+				if caseInst.Parent ~= paiAntes and (caseInst.Parent == nil or caseInst.Parent == charC or caseInst.Parent == bpC) then caixaMao = caseInst; break end -- v94: essa instancia saiu da prateleira = pegou
+				task.wait(0.1)
+			end
+		end
+		if not caixaMao then task.wait(0.5) end -- v94: nao pegou -> redispara daqui mesmo, nao vai pra panela
+	end
 	if not farmPipocaOn then return false end
 	if not caixaMao then setFarmStatus("Nao pegou a caixa (tenta de novo)..."); task.wait(1); return true end -- v86: backoff anti-spam de remote (ping)
 	task.wait(0.5) -- v92: delay depois de pegar a popcorn
