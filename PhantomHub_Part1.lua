@@ -146,6 +146,20 @@ do
         end
     end)
 end
+do
+    local ultimoVp = nil
+    task.spawn(function()
+        while gui.Parent do
+            task.wait(0.5)
+            local camVp = workspace.CurrentCamera
+            local vpVer = camVp and camVp.ViewportSize
+            if vpVer and ultimoVp and (vpVer.X ~= ultimoVp.X or vpVer.Y ~= ultimoVp.Y) then
+                if env.PhantomSelectTab then env.PhantomSelectTab(env.PhantomCurrentTab or 11) end
+            end
+            ultimoVp = vpVer
+        end
+    end)
+end
 S.bindKey=Enum.KeyCode.H
 local capturing=false
 local busy=false
@@ -1347,6 +1361,7 @@ do
     env.PhantomWelcomeIntro = true
 end
 local function selectTab(which)
+    env.PhantomCurrentTab = which
     local pincelPage=frame:FindFirstChild("AutoPincelPage")
     local pincelTab=sidebar:FindFirstChild("AutoPincelTab")
     local poolPage=frame:FindFirstChild("PoolPage")
@@ -1367,7 +1382,15 @@ local function selectTab(which)
     easterPage.Visible=which==10
     welcomePage.Visible=which==11
     activeHeight=(which==3 or which==7 or which==8) and 605 or (which==6 and 652 or (which==2 and 545 or (which==1 and 427 or 390)))
-    frame.Size=UDim2.fromOffset(frame:GetAttribute("HubWidth") or 490,activeHeight)
+    local vpHub = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
+    local largHub = math.max(300, math.min(frame:GetAttribute("HubWidth") or 490, vpHub.X * 0.94))
+    local altHub = math.clamp(math.min(activeHeight, vpHub.Y * 0.92), 280, activeHeight)
+    local tamAnt = frame.Size
+    local estavaCentrada = frame.Position.X.Offset == -tamAnt.X.Offset / 2 and frame.Position.Y.Offset == -tamAnt.Y.Offset / 2
+    frame.Size=UDim2.fromOffset(largHub,altHub)
+    if estavaCentrada then
+        frame.Position = UDim2.new(frame.Position.X.Scale, -largHub / 2, frame.Position.Y.Scale, -altHub / 2)
+    end
     sidebar.Size=UDim2.fromOffset(142,activeHeight-96)
     hubFooter.Position=UDim2.fromOffset(16,activeHeight-32)
     hubCredit.Position=UDim2.fromOffset(frame.Size.X.Offset-70,activeHeight-32)
