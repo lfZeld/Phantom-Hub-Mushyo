@@ -7656,6 +7656,7 @@ local function cabeBuracoBase(char, pos, normal, inst, yRef, modo)
 		local sz = pos.Z + math.sin(a) * HOLE_RADIUS
 		local sPos, sNormal, sInst = getGroundAt(char, Vector3.new(sx, origemBordaY, sz))
 		if not sPos then return false, "buraco nao cabe (borda)" end
+		if inst and sInst ~= inst then return false, "buraco nao cabe (mesma parte)" end
 		if math.abs(sPos.Y - pos.Y) > 1.5 then return false, "buraco nao cabe (borda)" end
 		local okS = podeColocarBuraco(sPos, sNormal, sInst, pos.Y, modo)
 		if not okS then return false, "buraco nao cabe (borda)" end
@@ -7694,6 +7695,29 @@ local function distXZ(a, b)
 	return Vector3.new(d.X, 0, d.Z).Magnitude
 end
 
+local function ajustarNaParte(char, pos, normal, inst, yTopo)
+	-- deteccao v9 (Testes): clampa o centro na parte do chao ja descontando
+	-- o raio do buraco; se o circulo sair da parte o servidor recusa
+	-- ("nao ha espaco suficiente"). Nas pontes os validos sao os miolos
+	-- das tabuas, na linha central da ponte.
+	if not pos or not inst or inst == workspace.Terrain or not inst:IsA("BasePart") then
+		return pos, normal, inst
+	end
+	local meiaFolgaX = inst.Size.X / 2 - HOLE_RADIUS
+	local meiaFolgaZ = inst.Size.Z / 2 - HOLE_RADIUS
+	if meiaFolgaX < 0 or meiaFolgaZ < 0 then
+		return pos, normal, inst
+	end
+	local localPos = inst.CFrame:PointToObjectSpace(pos)
+	local clX = math.clamp(localPos.X, -meiaFolgaX, meiaFolgaX)
+	local clZ = math.clamp(localPos.Z, -meiaFolgaZ, meiaFolgaZ)
+	if clX == localPos.X and clZ == localPos.Z then
+		return pos, normal, inst
+	end
+	local mundo = inst.CFrame:PointToWorldSpace(Vector3.new(clX, localPos.Y, clZ))
+	local snapPos, snapNormal, snapInst = getGroundAt(char, Vector3.new(mundo.X, math.max(mundo.Y, yTopo or mundo.Y) + 5, mundo.Z))
+	return snapPos or mundo, snapNormal or normal, snapInst or inst
+end
 -- Procura um ponto proximo ao pretendido onde o buraco pode ser colocado:
 -- testa em volta (frente, atras, lados) ate achar chao valido, longe o
 -- bastante do alvo e dentro do seu alcance. Retorna nil se nao achar.
@@ -7721,6 +7745,7 @@ local function buscarLocalValido(char, root, basePos, dirPref, distMinAlvo, yRef
 		local origem = Vector3.new(basePos.X + off.X, math.max(basePos.Y, root.Position.Y) + 5, basePos.Z + off.Z)
 		local candPos, candNormal, candInst = getGroundAt(char, origem)
 		if candPos then
+			candPos, candNormal, candInst = ajustarNaParte(char, candPos, candNormal, candInst, root.Position.Y)
 			local ok = cabeBuraco(char, candPos, candNormal, candInst, yRef, modo)
 			local dAlvo = distXZ(candPos, root.Position)
 			local dVoce = meuRoot and (candPos - meuRoot.Position).Magnitude or 9999
