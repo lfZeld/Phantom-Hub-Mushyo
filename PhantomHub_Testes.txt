@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v121)
+-- PHANTOM HUB V1.0 (Testes v122)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v121",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v122",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -11323,19 +11323,33 @@ local function cicloBolo()
 		for k in pairs(boloFeitos) do boloFeitos[k] = nil end -- v119: recomeca do ovo
 		return true
 	end
-	local function pegarAtePegar(inst, nome) -- v104: scan ate pegar de verdade (companion do farm pipoca)
+	local function idsNil(nome) -- v122 (Testes): snapshot de instancias nil com esse nome (por DebugId)
+		local t = {}
+		if type(getnilinstances) == "function" then
+			local okNil, lista = pcall(getnilinstances)
+			if okNil and lista then for _, o in ipairs(lista) do if o.Name == nome then t[o:GetDebugId()] = o end end end
+		end
+		return t
+	end
+	local function pegarAtePegar(inst, nome) -- v104/v122: scan ate pegar de verdade (aceita clone nil novo na mao)
 		local t0 = os.clock()
 		while farmBoloOn and os.clock() - t0 < 12 do
 			if inst then
 				local paiAntes = inst.Parent
+				local antesNil = idsNil(nome) -- v122: foto antes do disparo p/ achar clone novo depois
 				BlinkRemote:FireServer(buffer.fromstring("x"), {inst}) -- v104: remote {120} de pegar (usuario)
 				local tW = os.clock()
+				local nW = 0
 				while farmBoloOn and os.clock() - tW < 1.2 do
+					nW = nW + 1
 					local charB = player.Character
 					local bpB = player:FindFirstChildOfClass("Backpack")
 					local held = (charB and charB:FindFirstChild(nome)) or (bpB and bpB:FindFirstChild(nome))
 					if held then return held end
 					if inst.Parent ~= paiAntes and (inst.Parent == nil or inst.Parent == charB or inst.Parent == bpB) then return inst end
+					if nW % 3 == 1 then -- v122: clone nil-parented novo (item na mao sem ser filho do character)
+						for idNil, objNil in pairs(idsNil(nome)) do if not antesNil[idNil] then return objNil end end
+					end
 					task.wait(0.1)
 				end
 			end
