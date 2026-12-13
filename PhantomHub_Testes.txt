@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v83)
+-- PHANTOM HUB V1.0 (Testes v85)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v83",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v85",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -10559,11 +10559,14 @@ local function resolverRefs()
 	local cookware = mesa and mesa:FindFirstChild("Cookware")
 	local pan = cookware and cookware:FindFirstChild("Pan")
 	local medPan = cookware and cookware:FindFirstChild("Med Pan") -- v81 (Testes)
-	local popcornCase = nil -- v82: busca recursiva (ha duas "Cabine" no caminho; o FindFirstChild pegava a errada, sem INTERACTIVE, e vinha nil -> loop voltava pra geladeira)
+	local popcornCase = nil -- v85 (Testes): instancia EXATA do Cobalt do usuario (INTERACTIVE:GetChildren()[20])
+	local interativoRefs = nil
 	if chicken then
-		for _, d in ipairs(chicken:GetDescendants()) do
-			if d.Name == "Popcorn Case" then popcornCase = d; break end -- v82: baldes de pipoca no topo da prateleira
-		end
+		for _, d in ipairs(chicken:GetDescendants()) do if d.Name == "INTERACTIVE" then interativoRefs = d; break end end
+	end
+	if interativoRefs then
+		local cand20 = interativoRefs:GetChildren()[20] -- v85: o mesmo indice do clique manual que pegou na hora
+		if cand20 and cand20.Name == "Popcorn Case" then popcornCase = cand20 else popcornCase = interativoRefs:FindFirstChild("Popcorn Case") end
 	end
 	return fridge, intoFridge, pan, medPan, popcornCase
 end
@@ -10970,7 +10973,22 @@ local function abrirGeladeiraIgualOvo() -- v81: Door/Open imediato, sem cooldown
 	if evRemote then pcall(function() evRemote:FireServer("Door", "RefrigeratorDoor", "Open") end) end
 end
 
-local function irParaPrateleira(caseInst) -- v81: TP pro lado do personagem em frente a caixa na prateleira
+local function andarAte(pos) -- v84 (Testes): anda ate o ponto (sem TP), igual manual
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if not root or not hum or not pos then return end
+	local distXZ = function() return Vector3.new(root.Position.X - pos.X, 0, root.Position.Z - pos.Z).Magnitude end
+	if distXZ() < 2 then return end
+	hum:MoveTo(pos)
+	local tA = os.clock()
+	while farmPipocaOn and os.clock() - tA < 8 do
+		if distXZ() < 2.5 then break end
+		task.wait(0.1)
+	end
+end
+
+local function irParaPrateleira(caseInst) -- v85: TP ate a popcorn (pedido do usuario)
 	if not caseInst then return end
 	local okP, piv = pcall(function() return caseInst:GetPivot().Position end)
 	if not okP or not piv then return end
@@ -10980,7 +10998,7 @@ local function irParaPrateleira(caseInst) -- v81: TP pro lado do personagem em f
 	local dir = Vector3.new(root.Position.X - piv.X, 0, root.Position.Z - piv.Z)
 	if dir.Magnitude < 0.1 then dir = Vector3.new(0, 0, 1) end
 	dir = dir.Unit
-	local destino = piv + dir * 4.5 + Vector3.new(0, 2, 0)
+	local destino = piv + dir * 4.5 + Vector3.new(0, 2, 0) -- v85: TP ate a popcorn
 	local dxz = Vector3.new(root.Position.X - destino.X, 0, root.Position.Z - destino.Z).Magnitude
 	if dxz > 2 then root.CFrame = CFrame.new(destino, Vector3.new(piv.X, destino.Y, piv.Z)) end
 end
@@ -11016,8 +11034,7 @@ local function cicloPipoca() -- v81 (Testes)
 		setFarmStatus("Aguardando milho na geladeira...")
 		return true
 	end
-	irParaPonto(GELADEIRA_POS, fridge and fridge:GetPivot().Position)
-	task.wait(0.35)
+	andarAte(GELADEIRA_POS) -- v84: anda ate a geladeira (sem TP ate aqui)
 	abrirGeladeiraIgualOvo()
 	cornInst = intoFridge:FindFirstChild("Corn") or cornInst -- v81: fresco pos-abertura, mesma hora
 	setFarmStatus("Pegando milho na geladeira...")
@@ -11032,8 +11049,7 @@ local function cicloPipoca() -- v81 (Testes)
 	BlinkRemote:FireServer(buffer.fromstring(string.char(28, 31)), {medPan, milhoMao}) -- v81: milho na Med Pan (capturado)
 	task.wait(0.4)
 	if not farmPipocaOn then return false end
-	if buscarItemMao("Corn") then setFarmStatus("Milho nao entrou na panela (tenta de novo)..."); return true end -- v83: ainda na mao = nao colocou
-	pipocaMilhoNaPanela = true -- v83: saiu da mao = esta na panela; proximos ciclos NAO voltam pra geladeira
+	pipocaMilhoNaPanela = true -- v84: remote de colocar disparado = etapa feita; proximos ciclos NAO voltam pra geladeira
 	end
 	if not caixaNaPanela then
 	-- ingrediente 2: CAIXA DE PIPOCA (prateleira), 1 por vez
@@ -11048,7 +11064,7 @@ local function cicloPipoca() -- v81 (Testes)
 	local ref3 = resolverRefs()
 	caseInst = (ref3 and ref3[5]) or caseInst
 	setFarmStatus("Pegando caixa de pipoca...")
-	BlinkRemote:FireServer(buffer.fromstring("x"), {caseInst}) -- v81: pegar caixa (capturado)
+	BlinkRemote:FireServer(buffer.fromstring("x"), {caseInst}) -- v85: remote do Cobalt do usuario ({120} no GetChildren()[20]) apos o TP
 	local caixaMao = esperarItemMao("Popcorn Case", 2)
 	if not farmPipocaOn then return false end
 	if not caixaMao then setFarmStatus("Nao pegou a caixa (tenta de novo)..."); return true end
@@ -11059,8 +11075,7 @@ local function cicloPipoca() -- v81 (Testes)
 	BlinkRemote:FireServer(buffer.fromstring(string.char(28, 30)), {medPan, caixaMao}) -- v81: caixa na Med Pan (capturado)
 	task.wait(0.4)
 	if not farmPipocaOn then return false end
-	if buscarItemMao("Popcorn Case") then setFarmStatus("Caixa nao entrou na panela (tenta de novo)..."); return true end -- v83
-	pipocaCaixaNaPanela = true -- v83: saiu da mao = esta na panela
+	pipocaCaixaNaPanela = true -- v84: remote de colocar disparado = etapa feita
 	end
 	-- processar
 	setFarmStatus("Ligando processamento (pipoca)...")
@@ -11072,6 +11087,7 @@ local function cicloPipoca() -- v81 (Testes)
 		if medPan:GetAttribute("CanBeCollected") or medPan:GetAttribute("BurnedResult") then pronto = true; break end
 		if medPan:GetAttribute("Processing") then viuProcessing = true elseif viuProcessing then pronto = true; break end
 		if viuProcessing and os.clock() - tP > 20 then pronto = true; break end -- v81: fallback de tempo generoso (atributo e o sinal principal)
+		if os.clock() - tP > 4 and not viuProcessing and not medPan:GetAttribute("Busy") then break end -- v84: nao ligou = faltou ingrediente; timeout abaixo reseta as etapas
 		setFarmStatus("Estourando pipoca...")
 		if os.clock() - tP > 90 then break end
 		task.wait(0.1)
