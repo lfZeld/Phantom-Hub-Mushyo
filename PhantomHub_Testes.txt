@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v55)
+-- PHANTOM HUB V1.0 (Testes v56)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v55",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v56",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -10838,7 +10838,7 @@ local function cicloFarm()
 	end
 	local function abrirUtensilios()
 		local lblJa = acharLabelStatusUtensilios() -- v54: menu ja aberto (manual ou do ciclo) nao redispara o prompt (toggle fecharia)
-		if lblJa then return lblJa end
+		if lblJa and guiVisivelNaTela(lblJa) then return lblJa end -- v56: label escondido nao conta (painel fechado precisa reabrir pelo prompt)
 		local p = acharPromptUtensilios()
 		if p then
 			if type(fireproximityprompt) == "function" then
@@ -10900,7 +10900,7 @@ local function cicloFarm()
 			pronto = true -- v47: botao Desligar apareceu -> desligar agora, antes de queimar
 			break
 		end
-		if prontoLabel and not painelUtensiliosVisivel(prontoLabel) and os.clock() - ultimaReabertura > 2 then -- v52: fechou sozinho -> reabre
+		if prontoLabel and not guiVisivelNaTela(prontoLabel) and os.clock() - ultimaReabertura > ((os.clock() - t1 > 20) and 0.8 or 2) then -- v56: painel escondido -> reabre (throttle menor na reta final)
 			ultimaReabertura = os.clock()
 			prontoLabel = acharLabelStatusUtensilios() or abrirUtensilios() -- v54: se voce reabriu manual, so recacheia (nao dispara o prompt de novo)
 		end
