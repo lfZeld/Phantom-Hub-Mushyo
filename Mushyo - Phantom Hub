@@ -1,7 +1,7 @@
 local base = "https://raw.githubusercontent.com/lfZeld/Phantom-Hub-Mushyo/main/"
 local partes = {"PhantomHub_Part1.lua", "PhantomHub_Part2.lua", "PhantomHub_Part3.lua", "PhantomHub_Part4.lua", "PhantomHub_Part5.lua", "PhantomHub_Part6.lua", "PhantomHub_Part7.lua"}
 for _, nome in ipairs(partes) do
-    local src = game:HttpGet(base .. nome .. "?v=4", true)
+    local src = game:HttpGet(base .. nome .. "?v=5", true)
     local fn, err = loadstring(src)
     if not fn then
         warn("[PhantomHub] Falha compilando " .. nome .. ": " .. tostring(err))
