@@ -7477,6 +7477,7 @@ local predicaoLigada = true
 local rangeValue = 25
 local heightValue = 6 -- FIXO em 6 (sem slider)
 local ALCANCE_MAX = 22 -- maximo voce->ponto que a ferramenta alcanca (testado por voce)
+local DIST_MIN_VOCE = 6 -- v14 (Testes): distancia minima do ponto ate voce (pintor)
 local HOLE_RADIUS = 3 -- raio do buraco em studs (diametro 6) - ajusta aqui se o buraco for maior
 
 -- AUTO-DETECT do limite (distancia XZ ponto->alvo que o servidor aceita)
@@ -7663,9 +7664,9 @@ local function cabeBuracoBase(char, pos, normal, inst, yRef, modo)
 	-- deteccao v8 (Testes): servidor recusa buraco perto de outro personagem
 	for _, plr in ipairs(Players:GetPlayers()) do
 		local ch = plr.Character
-		if ch and ch ~= char and plr ~= player then
+		if ch and ch ~= char then -- v14: inclui voce (pintor) na deteccao de perto
 			local r = getRoot(ch)
-			if r and math.abs(r.Position.Y - pos.Y) < 6 and Vector3.new(pos.X - r.Position.X, 0, pos.Z - r.Position.Z).Magnitude < 4.5 then
+			if r and math.abs(r.Position.Y - pos.Y) < 6 and Vector3.new(pos.X - r.Position.X, 0, pos.Z - r.Position.Z).Magnitude < 5.5 then -- v14: alinhado ao guarda de 6 do pintor
 				return false, "perto de outro personagem"
 			end
 		end
@@ -7764,6 +7765,10 @@ local function pintarPosicao(pos, normal, rotulo, alvoRoot, modo)
 	local distVoce = nil
 	if meuRoot then
 		distVoce = (pos - meuRoot.Position).Magnitude
+	end
+	-- deteccao v14 (Testes): muito perto de mim nao aplica (alvo correndo na minha direcao fazia o ponto cair no meu pe)
+	if distVoce and distVoce < DIST_MIN_VOCE then
+		return false
 	end
 	if alvoRoot then
 		local dif = pos - alvoRoot.Position
