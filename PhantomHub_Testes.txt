@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v32)
+-- PHANTOM HUB V1.0 (Testes v33)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v32",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v33",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -7843,10 +7843,10 @@ local function pintarPosicaoImpl(pos, normal, rotulo, alvoRoot, modo)
 		local dXZ = Vector3.new(difL.X, 0, difL.Z).Magnitude
 		-- auto-detect v11 (Testes): aprende com acertos em qualquer modo; falha so vira limiteMin se foi mais perto que todo acerto (sondagem real). Falha de espaco/cooldown longe nao polui o limite.
 		if deuCerto then
-			if dXZ < limiteMax then limiteMax = dXZ end
+			if dXZ <= 200 and dXZ < limiteMax then limiteMax = dXZ end -- v33: >200 e' glitch, nao aprende
 			if limiteMin > 0 and dXZ <= limiteMin then limiteMin = 0 end
 		elseif not deuCerto then
-			if limiteMax < 999 and dXZ < limiteMax and dXZ > limiteMin then limiteMin = dXZ end
+			if dXZ <= 200 and limiteMax < 999 and dXZ < limiteMax and dXZ > limiteMin then limiteMin = dXZ end -- v33
 		end
 	end
 	-- Nao deu na distancia padrao: proxima predicao recalcula um pouco mais
@@ -7855,11 +7855,13 @@ local function pintarPosicaoImpl(pos, normal, rotulo, alvoRoot, modo)
 		-- auto-detect v13 (Testes): depois de recusas, o acerto vira o limite descoberto (e loga)
 		if alvoRoot and predictRetryDist > 0 and predictFirstFailDist > 0 and predictFirstFailDist < limiteMax then
 			local dDescoberto = distXZ(pos, alvoRoot.Position)
-			limiteMax = dDescoberto
-			if predictRetryDist < dDescoberto then
-				limiteMin = math.max(limiteMin, predictRetryDist)
+			if dDescoberto <= 200 then -- v33: glitch nao vira limite
+				limiteMax = dDescoberto
+				if predictRetryDist < dDescoberto then
+					limiteMin = math.max(limiteMin, predictRetryDist)
+				end
+				print("[Pincel] limite descoberto: " .. string.format("%.1f", dDescoberto) .. " studs (primeira recusa em " .. string.format("%.1f", predictFirstFailDist) .. ", ultima em " .. string.format("%.1f", predictRetryDist) .. ")")
 			end
-			print("[Pincel] limite descoberto: " .. string.format("%.1f", dDescoberto) .. " studs (primeira recusa em " .. string.format("%.1f", predictFirstFailDist) .. ", ultima em " .. string.format("%.1f", predictRetryDist) .. ")")
 		end
 		predictExtra = 0
 		predictRetryDist = 0
@@ -7867,14 +7869,15 @@ local function pintarPosicaoImpl(pos, normal, rotulo, alvoRoot, modo)
 		predictStep = 1.5
 	elseif alvoRoot and distVoce and distVoce <= ALCANCE_MAX then
 		local dFalha = distXZ(pos, alvoRoot.Position)
-		if predictRetryDist == 0 then
-			predictFirstFailDist = dFalha
-			predictStep = 1.5
+		if dFalha <= 200 then -- v33: distancia absurda = glitch (mola/teleporte), nao escala nem aprende
+			if predictRetryDist == 0 then
+				predictFirstFailDist = dFalha
+				predictStep = 1.5
+			end
+			predictExtra = math.min(predictExtra + predictStep, 12)
+			predictStep = predictStep + 0.5 -- v25 (Testes): 1,5; 2,0; 2,5... de 0,5 em 0,5 (extra teto 12)
+			predictRetryDist = dFalha
 		end
-		-- v13: distancia cresce em passos crescentes ate o servidor aceitar (era +0,1 por recusa)
-		predictExtra = math.min(predictExtra + predictStep, 12)
-		predictStep = predictStep + 0.5 -- v25 (Testes): 1,5; 2,0; 2,5... de 0,5 em 0,5 (extra teto 12)
-		predictRetryDist = dFalha
 		print("[Pincel] recusou (" .. tostring(rotulo) .. ") distAlvo=" .. string.format("%.1f", predictRetryDist) .. " distVoce=" .. string.format("%.1f", distVoce) .. " ok=" .. tostring(ok) .. " tipo=" .. type(resultado) .. " resultado=" .. tostring(resultado) .. " proxima=" .. string.format("%.1f", math.max(distanciaEfetiva(), predictRetryDist + predictStep)))
 	end
 	return deuCerto
