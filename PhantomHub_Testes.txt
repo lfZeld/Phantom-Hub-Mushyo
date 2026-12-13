@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v107)
+-- PHANTOM HUB V1.0 (Testes v108)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v107",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v108",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -10752,7 +10752,7 @@ local function venderOvo(rotuloItem) -- v103 (Testes): fica no vendedor ate vend
 	task.wait(0.4)
 	if not merchant then setFarmStatus("Comerciante nao encontrado..."); return false end
 	local tentativas = 0
-	while farmOn or farmPipocaOn do -- v103: fica aqui ate vender (ou desligarem o farm)
+	while farmOn or farmPipocaOn or farmBoloOn do -- v103/v108: fica aqui ate vender (ou desligarem o farm); sem o farmBoloOn o loop nunca entrava e nao vendia
 		tentativas = tentativas + 1
 		equiparPrato()
 		if merchant then irParaVendedor(merchant) end -- v103: mantem no ponto do vendedor
@@ -10771,7 +10771,7 @@ local function venderOvo(rotuloItem) -- v103 (Testes): fica no vendedor ate vend
 		task.wait(0.8)
 		if not temPratoNaMao() then break end -- v103: vendeu (saiu da mao)
 	end
-	if farmOn or farmPipocaOn then irParaPonto(FOGAO_POS) end -- v103: vendeu -> volta pra cozinha (fogao)
+	if farmOn or farmPipocaOn or farmBoloOn then irParaPonto(FOGAO_POS) end -- v103/v108: vendeu -> volta pra cozinha (fogao)
 	return true
 end
 local function coletarPanela(pan)
