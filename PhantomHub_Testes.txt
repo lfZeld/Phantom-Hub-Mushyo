@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v82)
+-- PHANTOM HUB V1.0 (Testes v83)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v82",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v83",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -10528,6 +10528,8 @@ local farmOn = false
 local farmRodando = false
 local farmPipocaOn = false -- v81 (Testes)
 local farmPipocaRodando = false -- v81 (Testes)
+local pipocaMilhoNaPanela = false -- v83 (Testes): etapa milho concluida (memoria entre ciclos)
+local pipocaCaixaNaPanela = false -- v83 (Testes): etapa caixa concluida
 
 label(farmPage,"Auto Farm",8,0,302,25,19,purple).TextXAlignment=Enum.TextXAlignment.Center
 label(farmPage,"Geladeira -> Panela -> Coletar (automatico)",8,27,302,20,11,muted).TextXAlignment=Enum.TextXAlignment.Center
@@ -10994,6 +10996,7 @@ local function cicloPipoca() -- v81 (Testes)
 		task.wait(0.35)
 		setFarmStatus("Coletando pipoca pronta...")
 		coletarMedPan(medPan)
+		pipocaMilhoNaPanela = false; pipocaCaixaNaPanela = false -- v83: coletou, proximo ciclo recomeca do milho
 		task.wait(0.5)
 		if farmPipocaOn then venderOvo("pipoca") end
 		return true
@@ -11002,8 +11005,10 @@ local function cicloPipoca() -- v81 (Testes)
 		setFarmStatus("Panela media processando...")
 		return true
 	end
-	local milhoNaPanela = false -- v82: milho ja colocado em tentativa anterior nao recoloca (nao volta pra geladeira)
-	for _, d in ipairs(medPan:GetDescendants()) do if d.Name == "Corn" then milhoNaPanela = true; break end end
+	local milhoNaPanela = pipocaMilhoNaPanela -- v83: memoria entre ciclos (o jogo consome o modelo do ingrediente; contar filho "Corn" nao funciona)
+	if not milhoNaPanela then for _, d in ipairs(medPan:GetDescendants()) do if d.Name == "Corn" then milhoNaPanela = true; break end end end
+	local caixaNaPanela = pipocaCaixaNaPanela -- v83: idem p/ caixa
+	if not caixaNaPanela then for _, d in ipairs(medPan:GetDescendants()) do if d.Name == "Popcorn Case" then caixaNaPanela = true; break end end end
 	if not milhoNaPanela then
 	-- ingrediente 1: MILHO (geladeira), 1 por vez
 	local cornInst = intoFridge and intoFridge:FindFirstChild("Corn")
@@ -11027,7 +11032,10 @@ local function cicloPipoca() -- v81 (Testes)
 	BlinkRemote:FireServer(buffer.fromstring(string.char(28, 31)), {medPan, milhoMao}) -- v81: milho na Med Pan (capturado)
 	task.wait(0.4)
 	if not farmPipocaOn then return false end
+	if buscarItemMao("Corn") then setFarmStatus("Milho nao entrou na panela (tenta de novo)..."); return true end -- v83: ainda na mao = nao colocou
+	pipocaMilhoNaPanela = true -- v83: saiu da mao = esta na panela; proximos ciclos NAO voltam pra geladeira
 	end
+	if not caixaNaPanela then
 	-- ingrediente 2: CAIXA DE PIPOCA (prateleira), 1 por vez
 	local ref2 = resolverRefs()
 	local caseInst = ref2 and ref2[5]
@@ -11051,6 +11059,9 @@ local function cicloPipoca() -- v81 (Testes)
 	BlinkRemote:FireServer(buffer.fromstring(string.char(28, 30)), {medPan, caixaMao}) -- v81: caixa na Med Pan (capturado)
 	task.wait(0.4)
 	if not farmPipocaOn then return false end
+	if buscarItemMao("Popcorn Case") then setFarmStatus("Caixa nao entrou na panela (tenta de novo)..."); return true end -- v83
+	pipocaCaixaNaPanela = true -- v83: saiu da mao = esta na panela
+	end
 	-- processar
 	setFarmStatus("Ligando processamento (pipoca)...")
 	BlinkRemote:FireServer(buffer.fromstring(string.char(29, 32)), {medPan}) -- v81: processar (capturado)
@@ -11069,10 +11080,11 @@ local function cicloPipoca() -- v81 (Testes)
 	if pronto then
 		setFarmStatus("Coletando pipoca...")
 		coletarMedPan(medPan)
+		pipocaMilhoNaPanela = false; pipocaCaixaNaPanela = false -- v83: coletou, recomeca do milho
 		task.wait(0.5)
 		if farmPipocaOn then venderOvo("pipoca") end
 	else
-		setFarmStatus("Pipoca nao concluiu (tenta de novo)...")
+		pipocaMilhoNaPanela = false; pipocaCaixaNaPanela = false; setFarmStatus("Pipoca nao concluiu (tenta de novo)...") -- v83: timeout reseta as etapas
 	end
 	return true
 end
@@ -11127,6 +11139,7 @@ connect(farmPipocaToggle.Activated, function() -- v81 (Testes)
 		if farmPipocaOn and not farmPipocaRodando then
 			task.spawn(loopPipoca)
 		elseif not farmPipocaOn then
+			pipocaMilhoNaPanela = false; pipocaCaixaNaPanela = false -- v83
 			setFarmStatus("Parado")
 			irParaPonto(DESLIGAR_POS)
 		end
