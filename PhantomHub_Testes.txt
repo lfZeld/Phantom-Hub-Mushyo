@@ -8576,7 +8576,7 @@ connect(RunService.RenderStepped, function()
 		local okFly, motivoFly = cabeBuraco(char, flyPos, flyNormal, flyInst, root.Position.Y - alturaRoot, "pulo")
 		if distVoceFly > ALCANCE_MAX then
 			setStatus("Voo longe de voce (" .. math.floor(distVoceFly) .. " studs)")
-		elseif os.clock() - ultimoPaint < (env.PhantomNoCooldown and 0.1 or cooldowns[cooldownIdx]) then
+		elseif os.clock() - ultimoPaint < (env.PhantomNoCooldown and 0.1 or cooldowns[cooldownIdx]) and not (predictRetryDist > 0 and os.clock() - ultimoPaint >= 0.2) then -- v30 (Testes): escalonando tenta a cada 0,2s (alvo rapido/mola)
 			setStatus("Cooldown... (" .. alvo.Name .. " voando)")
 		elseif not okFly then
 			local fPosF, fNormalF = nil, nil
@@ -8613,7 +8613,7 @@ connect(RunService.RenderStepped, function()
 		local okPred, motivoPred = cabeBuraco(char, predPos, predNormal, predInst, root.Position.Y - alturaRoot, "pulo")
 		if distVocePonto > ALCANCE_MAX then
 			setStatus("Pouso longe de voce (" .. math.floor(distVocePonto) .. " studs)")
-		elseif os.clock() - ultimoPaint < (env.PhantomNoCooldown and 0.1 or cooldowns[cooldownIdx]) and not (vel.Y < -4 and tempo <= 0.35) then -- v29: queda final pro pouso ignora cooldown local (servidor decide)
+		elseif os.clock() - ultimoPaint < (env.PhantomNoCooldown and 0.1 or cooldowns[cooldownIdx]) and not (vel.Y < -4 and tempo <= 0.35) and not (predictRetryDist > 0 and os.clock() - ultimoPaint >= 0.2) then -- v29 queda final + v30 escalonada a cada 0,2s
 			setStatus("Cooldown... (" .. alvo.Name .. " no ar)")
 		elseif not okPred then
 			local fPosP, fNormalP = nil, nil
@@ -8700,7 +8700,7 @@ connect(RunService.RenderStepped, function()
 		local distVocePonto = (paintPos - meuRoot.Position).Magnitude
 		if distVocePonto > ALCANCE_MAX then
 			setStatus("Frente longe de voce (" .. math.floor(distVocePonto) .. " studs)")
-		elseif os.clock() - ultimoPaint < (env.PhantomNoCooldown and 0.1 or cooldowns[cooldownIdx]) then
+		elseif os.clock() - ultimoPaint < (env.PhantomNoCooldown and 0.1 or cooldowns[cooldownIdx]) and not (predictRetryDist > 0 and os.clock() - ultimoPaint >= 0.2) then -- v30 (Testes): escalonando tenta a cada 0,2s (alvo rapido/mola)
 			setStatus("Cooldown... (" .. alvo.Name .. " andando)")
 		-- v7: sem encaixe (okAhead falso e busca vizinha falhou), fallback espama em aheadPos
 		elseif ultimoPaintPos and (paintPos - ultimoPaintPos).Magnitude <= 6 then
