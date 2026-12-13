@@ -2963,7 +2963,7 @@ local UPPER_CLEARANCE = 2100
 local UPPER_PENALTY = 3
 
 local MIN_FLAP_INTERVAL = 3
-local FLAP_PENALTY = 2 -- tuning v2: penalidade 6 segurava flap demais (morreu caindo aos 14)
+local FLAP_PENALTY = 3 -- tuning v3: meio-termo (6 matava caindo, 2 antecipava pulo)
 
 local SEARCH_INTERVAL = 1
 
@@ -3090,11 +3090,16 @@ local function buildPrediction(state)
                 end
             end
 
-            if x - PIPE_HALF < BIRD_RIGHT + MARGIN
-                and x + PIPE_HALF > BIRD_LEFT - MARGIN then
+            local dentroX = x - PIPE_HALF < BIRD_RIGHT + MARGIN
+                and x + PIPE_HALF > BIRD_LEFT - MARGIN
+            local abordando = pipe == first
+                and x - PIPE_HALF < BIRD_RIGHT + 3500
 
+            if dentroX then
                 inside = true
+            end
 
+            if dentroX or abordando then
                 minY = math.max(
                     minY,
                     pipe.gap - GAP_HALF - FP + MARGIN
@@ -3229,7 +3234,7 @@ local function predict(state)
                         local deviation =
                             math.abs(y - target) / FP
 
-                        cost += deviation * 0.35
+                        cost += deviation * 0.2
                         cost += math.abs(v) / FP * 0.05
 
                         if activePipe[depth] then
