@@ -2956,14 +2956,14 @@ local GAP_HALF = 3584
 local HORIZON = 48
 local BEAM_WIDTH = 20
 
-local MARGIN = 420
-local SAFE_CLEARANCE = 1500
+local MARGIN = 340
+local SAFE_CLEARANCE = 1350
 
-local UPPER_CLEARANCE = 2100
-local UPPER_PENALTY = 3
+local UPPER_CLEARANCE = 1700
+local UPPER_PENALTY = 2
 
 local MIN_FLAP_INTERVAL = 3
-local FLAP_PENALTY = 3 -- tuning v3: meio-termo (6 matava caindo, 2 antecipava pulo)
+local FLAP_PENALTY = 2 -- tuning v4: original restaurado + protecoes suaves de ponta
 
 local SEARCH_INTERVAL = 1
 
@@ -3090,16 +3090,11 @@ local function buildPrediction(state)
                 end
             end
 
-            local dentroX = x - PIPE_HALF < BIRD_RIGHT + MARGIN
-                and x + PIPE_HALF > BIRD_LEFT - MARGIN
-            local abordando = pipe == first
-                and x - PIPE_HALF < BIRD_RIGHT + 3500
+            if x - PIPE_HALF < BIRD_RIGHT + MARGIN
+                and x + PIPE_HALF > BIRD_LEFT - MARGIN then
 
-            if dentroX then
                 inside = true
-            end
 
-            if dentroX or abordando then
                 minY = math.max(
                     minY,
                     pipe.gap - GAP_HALF - FP + MARGIN
@@ -3136,7 +3131,7 @@ local function buildPrediction(state)
                 ) / speed
 
                 local blend = math.clamp(
-                    (5 - exitTicks) / 5,
+                    (8 - exitTicks) / 8,
                     0,
                     1
                 )
@@ -3145,7 +3140,7 @@ local function buildPrediction(state)
 
                 target +=
                     (nextTarget - target)
-                    * blend * 0.25
+                    * blend * 0.45
             end
         end
 
@@ -3234,7 +3229,7 @@ local function predict(state)
                         local deviation =
                             math.abs(y - target) / FP
 
-                        cost += deviation * 0.2
+                        cost += deviation * 0.35
                         cost += math.abs(v) / FP * 0.05
 
                         if activePipe[depth] then
