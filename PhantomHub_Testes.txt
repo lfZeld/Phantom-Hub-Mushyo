@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v54)
+-- PHANTOM HUB V1.0 (Testes v55)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v54",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v55",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -10689,17 +10689,26 @@ local function venderOvo()
 	return true
 end
 
+local function guiVisivelNaTela(obj) -- v55 (Testes): so conta visivel se nenhum ancestral esta escondido
+	local o = obj
+	while o and o:IsA("GuiObject") do
+		if o.Visible == false then return false end
+		o = o.Parent
+	end
+	return true
+end
+
 local function clicarBotaoGui(parcial)
 	-- v49 (Testes): localiza botao da GUI pelo texto e clica (Activated, depois MouseButton1Click)
 	local pg = player:FindFirstChild("PlayerGui")
 	if not pg then return false end
 	local botao = nil
 	for _, dd in ipairs(pg:GetDescendants()) do
-		if dd:IsA("TextButton") and string.find(dd.Text or "", parcial, 1, true) then botao = dd; break end
+		if dd:IsA("TextButton") and guiVisivelNaTela(dd) and string.find(dd.Text or "", parcial, 1, true) then botao = dd; break end -- v55: so o Desligar visivel (o do pronto), nao o de outra estacao escondido
 	end
 	if not botao then
 		for _, dd in ipairs(pg:GetDescendants()) do
-			if dd:IsA("TextLabel") and string.find(dd.Text or "", parcial, 1, true) then
+			if dd:IsA("TextLabel") and guiVisivelNaTela(dd) and string.find(dd.Text or "", parcial, 1, true) then -- v55
 				local o = dd
 				while o and not o:IsA("GuiButton") do o = o.Parent end
 				if o then botao = o end
@@ -10754,13 +10763,8 @@ local function acharLabelStatusUtensilios()
 	return achouProcessando
 end
 
-local function painelUtensiliosVisivel(lbl) -- v52: painel fechou sozinho -> label stale nao detecta o pronto
+local function painelUtensiliosVisivel(lbl) -- v55: so conta como fechado se o label foi destruido (Visible=false de ancestral nao conta)
 	if not lbl or not lbl.Parent then return false end
-	local o = lbl
-	while o and o:IsA("GuiObject") do
-		if o.Visible == false then return false end
-		o = o.Parent
-	end
 	return true
 end
 
