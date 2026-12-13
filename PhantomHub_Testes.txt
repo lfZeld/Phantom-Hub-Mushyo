@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v111)
+-- PHANTOM HUB V1.0 (Testes v113)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v111",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v113",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -1296,10 +1296,39 @@ connect(UIS.InputBegan,function(input,processed)
  end
 end)
 label(S.settingsPage,"O botão ☯ também abre o menu.",8,130,302,24,12,muted)
+afkRefresh()
 local unload=button(S.settingsPage,"SELF DESTRUCT",8,180,302,34)
 unload.BackgroundColor3=Color3.fromRGB(100,35,48)
-label(S.settingsPage,"Remove o HUB e desativa todos os módulos.",8,220,302,24,11,muted)
+label(S.settingsPage,"Remove o HUB e desativa todos os módulos.",8,246,302,24,11,muted) -- v113: desceu p/ caber AFK
 connect(unload.Activated,function() if env.PhantomConfigSave then pcall(env.PhantomConfigSave,"self destruct") end; if env.YangGrabCleanup then env.YangGrabCleanup() end end)
+local afkBtn = button(S.settingsPage,"AFK CLICK (6 MIN): OFF",8,216,302,24) -- v113 (Testes): embaixo do SELF DESTRUCT (pedido do usuario)
+afkBtn.BackgroundColor3=Color3.fromRGB(155,45,55)
+create("UIStroke",afkBtn,{Color=purple,Thickness=1})
+local function afkRefresh()
+	local on = env.PhantomAfkOn == true
+	afkBtn.Text = on and "AFK CLICK (6 MIN): ON" or "AFK CLICK (6 MIN): OFF"
+	afkBtn.BackgroundColor3 = on and Color3.fromRGB(35,150,95) or Color3.fromRGB(155,45,55)
+end
+env.PhantomAfkSwitch = function(state) env.PhantomAfkOn = state == true; afkRefresh() end -- v112: aplicar(cfg) usa isto
+connect(afkBtn.Activated, function() env.PhantomAfkSwitch(not (env.PhantomAfkOn == true)) end)
+task.spawn(function() -- v112: 1 click no centro da tela a cada 6 minutos enquanto ligado
+	while true do
+		task.wait(360)
+		if env.PhantomAfkOn then
+			pcall(function()
+				local vu = game:GetService("VirtualUser")
+				local cam = workspace.CurrentCamera
+				local vp = cam and cam.ViewportSize
+				local cx = vp and vp.X / 2 or 0
+				local cy = vp and vp.Y / 2 or 0
+				vu:SendMouseButtonEvent(cx, cy, 0, true, game, 0)
+				task.wait(0.08)
+				vu:SendMouseButtonEvent(cx, cy, 0, false, game, 0)
+			end)
+		end
+	end
+end)
+afkRefresh()
 S.aimPage=create("Frame",frame,{Position=UDim2.fromOffset(162,52),Size=UDim2.fromOffset(318,509),BackgroundTransparency=1,Visible=false})
 do
 	local pincelPageRef=create("Frame",frame,{Name="AutoPincelPage",Position=UDim2.fromOffset(162,52),Size=UDim2.fromOffset(318,509),BackgroundTransparency=1,Visible=false})
@@ -10190,7 +10219,7 @@ local cfgBox
 			end
 			if type(v.AfkClick) == "boolean" then -- v111
 				env.PhantomAfkOn = v.AfkClick
-				if refreshAfkClick then refreshAfkClick(v.AfkClick) end
+				if env.PhantomAfkSwitch then env.PhantomAfkSwitch(v.AfkClick) end -- v112: atualiza o botao AFK
 			end
 			if type(v.AutoGrab) == "table" then
 				local ag = v.AutoGrab
@@ -10260,11 +10289,11 @@ local cfgBox
 		return false
 	end
 
-	label(S.settingsPage, "Configuração (CFG)", 8, 252, 302, 22, 13, white)
-	label(S.settingsPage, "Nome, criar, salvar e carregar", 8, 274, 302, 18, 11, muted)
+	label(S.settingsPage, "Configuração (CFG)", 8, 282, 302, 22, 13, white) -- v113
+	label(S.settingsPage, "Nome, criar, salvar e carregar", 8, 304, 302, 18, 11, muted) -- v113
 
 	cfgBox = create("TextBox", S.settingsPage, {
-		Position = UDim2.fromOffset(8, 296),
+		Position = UDim2.fromOffset(8, 326), -- v113
 		Size = UDim2.fromOffset(302, 34),
 		BackgroundColor3 = Color3.fromRGB(28, 28, 37),
 		BorderSizePixel = 0,
@@ -10290,7 +10319,7 @@ local cfgBox
 		return nomeAtualCfg
 	end
 
-	local btnCriar = button(S.settingsPage, "Criar", 8, 338, 71, 32)
+	local btnCriar = button(S.settingsPage, "Criar", 8, 368, 71, 32) -- v113
 	btnCriar.TextSize = 12
 	connect(btnCriar.Activated, function()
 		local nome = nomePeloTextbox()
@@ -10310,7 +10339,7 @@ local cfgBox
 		end
 	end)
 
-	local btnSalvar = button(S.settingsPage, "Salvar", 85, 338, 71, 32)
+	local btnSalvar = button(S.settingsPage, "Salvar", 85, 368, 71, 32) -- v113
 	btnSalvar.TextSize = 12
 	connect(btnSalvar.Activated, function()
 		nomePeloTextbox()
@@ -10320,7 +10349,7 @@ local cfgBox
 		salvar("manual")
 	end)
 
-	local btnCarregar = button(S.settingsPage, "Carregar", 162, 338, 71, 32)
+	local btnCarregar = button(S.settingsPage, "Carregar", 162, 368, 71, 32) -- v113
 	btnCarregar.TextSize = 12
 	connect(btnCarregar.Activated, function()
 		local nome = nomePeloTextbox()
@@ -10334,7 +10363,7 @@ local cfgBox
 		end
 	end)
 
-local btnApagar = button(S.settingsPage, "Apagar", 239, 338, 71, 32)
+local btnApagar = button(S.settingsPage, "Apagar", 239, 368, 71, 32) -- v113
 	btnApagar.TextSize = 12
 	connect(btnApagar.Activated, function()
 		local nome = nomePeloTextbox()
@@ -10354,9 +10383,9 @@ local btnApagar = button(S.settingsPage, "Apagar", 239, 338, 71, 32)
 		end
 	end)
 
-	label(S.settingsPage, "Configs salvas:", 8, 378, 302, 18, 11, muted)
+	label(S.settingsPage, "Configs salvas:", 8, 408, 302, 18, 11, muted) -- v113
 	local listFrame = create("ScrollingFrame", S.settingsPage, {
-		Position = UDim2.fromOffset(8, 402),
+		Position = UDim2.fromOffset(8, 432), -- v113
 		Size = UDim2.fromOffset(302, 90),
 		BackgroundColor3 = Color3.fromRGB(22, 22, 30),
 		BorderSizePixel = 0,
@@ -10444,7 +10473,7 @@ local btnApagar = button(S.settingsPage, "Apagar", 239, 338, 71, 32)
 		end
 	end
 
-	local btnSetAutoLoad = button(S.settingsPage, "Set Auto Load", 8, 500, 302, 32)
+	local btnSetAutoLoad = button(S.settingsPage, "Set Auto Load", 8, 530, 302, 32) -- v113
 	connect(btnSetAutoLoad.Activated, function()
 		local nome = nomePeloTextbox()
 		local dados = lerArquivo(nome)
@@ -10477,31 +10506,10 @@ local btnApagar = button(S.settingsPage, "Apagar", 239, 338, 71, 32)
 		print("[CFG] Auto Load setado: " .. nome)
 	end)
 
-	refreshAutoSafe = criarSwitchCfg("Auto Save", 538, false, function(state)
+	refreshAutoSafe = criarSwitchCfg("Auto Save", 568, false -- v113, function(state)
 		cfgState.AutoSafe = state
 		refreshCfgButtons()
 		salvarFlags()
-	end)
-
-	refreshAfkClick = criarSwitchCfg("AFK Click (6 min)", 576, false, function(state) -- v111 (Testes)
-		env.PhantomAfkOn = state
-	end)
-	task.spawn(function() -- v111: 1 click no centro da tela a cada 6 minutos enquanto ligado
-		while true do
-			task.wait(360)
-			if env.PhantomAfkOn then
-				pcall(function()
-					local vu = game:GetService("VirtualUser")
-					local cam = workspace.CurrentCamera
-					local vp = cam and cam.ViewportSize
-					local cx = vp and vp.X / 2 or 0
-					local cy = vp and vp.Y / 2 or 0
-					vu:SendMouseButtonEvent(cx, cy, 0, true, game, 0)
-					task.wait(0.08)
-					vu:SendMouseButtonEvent(cx, cy, 0, false, game, 0)
-				end)
-			end
-		end
 	end)
 
 	refreshCfgButtons()
