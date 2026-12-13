@@ -7971,17 +7971,14 @@ local function criarParteAltura(nome, tamanho)
 	return p
 end
 local antigoHq = workspace:FindFirstChild("HeightSquareTop")
-if antigoHq then antigoHq:Destroy() end
-local heightTopPart = criarParteAltura("HeightSquareTop", Vector3.new(HEIGHT_SQUARE_HALF * 2, 0.2, HEIGHT_SQUARE_HALF * 2))
+if antigoHq then antigoHq:Destroy() end -- v27: face removida (opcao A), limpa restos da v26
 local heightEdgeParts = {}
-local heightPostParts = {}
 for i = 1, 4 do
 	local antigoE = workspace:FindFirstChild("HeightSquareEdge" .. i)
 	if antigoE then antigoE:Destroy() end
 	local antigoP = workspace:FindFirstChild("HeightSquarePost" .. i)
-	if antigoP then antigoP:Destroy() end
+	if antigoP then antigoP:Destroy() end -- v27: postes removidos (opcao A), limpa restos da v26
 	heightEdgeParts[i] = criarParteAltura("HeightSquareEdge" .. i, Vector3.new(HEIGHT_SQUARE_HALF * 2, 0.35, 0.35))
-	heightPostParts[i] = criarParteAltura("HeightSquarePost" .. i, Vector3.new(0.35, 1, 0.35))
 end
 
 -- Anel vazado do range (so a borda, nao tampa o chao)
@@ -8057,9 +8054,7 @@ local function setAutoBrush(estado)
 		for _, seg in ipairs(rangeSegs) do seg.Transparency = 1 end
 		if markerPart then markerPart.Transparency = 1 end
 		for _, seg in ipairs(markerRingSegs) do seg.Transparency = 1 end -- v24: anel nao fica pra tras ao desligar
-		if heightTopPart then heightTopPart.Transparency = 1 end
 		for _, seg in ipairs(heightEdgeParts) do seg.Transparency = 1 end
-		for _, seg in ipairs(heightPostParts) do seg.Transparency = 1 end
 		pincelEscondido = true
 	end
 end
@@ -8427,9 +8422,7 @@ connect(RunService.RenderStepped, function()
 			if markerPart then markerPart.Transparency = 1 end
 			for _, seg in ipairs(rangeSegs) do seg.Transparency = 1 end
 			for _, seg in ipairs(markerRingSegs) do seg.Transparency = 1 end
-			if heightTopPart then heightTopPart.Transparency = 1 end
 			for _, seg in ipairs(heightEdgeParts) do seg.Transparency = 1 end
-			for _, seg in ipairs(heightPostParts) do seg.Transparency = 1 end
 			pincelEscondido = true
 		end
 		return
@@ -8450,20 +8443,13 @@ connect(RunService.RenderStepped, function()
 			seg.CFrame = CFrame.new(posSeg) * CFrame.Angles(0, -(a + math.pi / 2), 0)
 			seg.Transparency = 1 -- v26: quadrado de altura substitui o circulo do topo
 		end
-		-- v26: quadrado de altura (opcao B) segue seus pes na altura do slide
+		-- v27: quadrado de altura (opcao A: so contorno, sem pes) segue seus pes na altura do slide
 		local pesY = meuRoot.Position.Y - alturaEmPe(player, meuChar, meuRoot)
 		local centroH = Vector3.new(meuRoot.Position.X, pesY, meuRoot.Position.Z)
 		local topoY = pesY + heightValue
 		local visivelH = mostrarRange and autoLigado
-		heightTopPart.CFrame = CFrame.new(centroH.X, topoY, centroH.Z)
-		heightTopPart.Transparency = visivelH and 0.85 or 1
+		-- v27: sem postes nem face (opcao A: so o contorno)
 		local cantosH = {Vector3.new(-HEIGHT_SQUARE_HALF, 0, -HEIGHT_SQUARE_HALF), Vector3.new(HEIGHT_SQUARE_HALF, 0, -HEIGHT_SQUARE_HALF), Vector3.new(HEIGHT_SQUARE_HALF, 0, HEIGHT_SQUARE_HALF), Vector3.new(-HEIGHT_SQUARE_HALF, 0, HEIGHT_SQUARE_HALF)}
-		for i, pH in ipairs(heightPostParts) do
-			local canto = centroH + cantosH[i]
-			pH.Size = Vector3.new(0.35, math.max(heightValue, 0.2), 0.35)
-			pH.CFrame = CFrame.new(canto.X, pesY + heightValue / 2, canto.Z)
-			pH.Transparency = visivelH and 0.3 or 1
-		end
 		for i, eH in ipairs(heightEdgeParts) do
 			local meio = centroH + (cantosH[i] + cantosH[i % 4 + 1]) / 2
 			eH.CFrame = CFrame.new(meio.X, topoY, meio.Z) * CFrame.Angles(0, (i == 2 or i == 4) and math.pi / 2 or 0, 0)
@@ -8830,11 +8816,7 @@ env.YangPincelCleanup = function()
 		if seg then seg:Destroy() end
 	end
 	table.clear(markerRingSegs)
-	if heightTopPart then heightTopPart:Destroy() end
 	for _, seg in ipairs(heightEdgeParts) do
-		if seg then seg:Destroy() end
-	end
-	for _, seg in ipairs(heightPostParts) do
 		if seg then seg:Destroy() end
 	end
 	if markerPart then markerPart:Destroy() end
