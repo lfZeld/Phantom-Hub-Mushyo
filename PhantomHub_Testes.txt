@@ -7948,7 +7948,7 @@ markerPart.Material = Enum.Material.Neon -- v19 (Testes): cores fortes do marcad
 		seg.CanTouch = false
 		seg.CanQuery = false
 		seg.CastShadow = false
-		seg.Size = Vector3.new(0.72, 0.2, 0.55)
+		seg.Size = Vector3.new(0.62, 0.2, 0.3) -- v21 (Testes): borda mais fina
 		seg.Parent = workspace
 		table.insert(markerRingSegs, seg)
 	end
@@ -8541,15 +8541,15 @@ connect(RunService.RenderStepped, function()
 			ultimoFitPos = pontoMostrar
 			ultimoFitCheck = os.clock()
 		end
-		-- cores v20 (Testes): centro fraco (fill transparente) + anel forte na borda; vermelho perto de mim
+		-- cores v21 (Testes): borda fina + centro mais fraco; vermelho perto de mim
 		local pertoDeMim = meuRoot and (pontoMostrar - meuRoot.Position).Magnitude < DIST_MIN_VOCE
 		local corEstado, transpCentro, transpAnel
 		if pertoDeMim then
-			corEstado, transpCentro, transpAnel = Color3.fromRGB(255, 30, 30), 0.65, 0.25
+			corEstado, transpCentro, transpAnel = Color3.fromRGB(255, 30, 30), 0.72, 0.25
 		elseif fitCache then
-			corEstado, transpCentro, transpAnel = Color3.fromRGB(0, 255, 120), 0.75, 0.35
+			corEstado, transpCentro, transpAnel = Color3.fromRGB(0, 255, 120), 0.82, 0.35
 		else
-			corEstado, transpCentro, transpAnel = Color3.fromRGB(255, 180, 0), 0.75, 0.35
+			corEstado, transpCentro, transpAnel = Color3.fromRGB(255, 180, 0), 0.82, 0.35
 		end
 		markerPart.Color = corEstado
 		markerPart.Transparency = (mostrarMarker and autoLigado) and transpCentro or 1
