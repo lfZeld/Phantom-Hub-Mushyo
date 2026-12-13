@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v81)
+-- PHANTOM HUB V1.0 (Testes v82)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v81",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v82",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -10557,9 +10557,12 @@ local function resolverRefs()
 	local cookware = mesa and mesa:FindFirstChild("Cookware")
 	local pan = cookware and cookware:FindFirstChild("Pan")
 	local medPan = cookware and cookware:FindFirstChild("Med Pan") -- v81 (Testes)
-	local cabine = chicken and chicken:FindFirstChild("Cabine") -- v81: prateleira da caixa de pipoca
-	local interativo = cabine and cabine:FindFirstChild("INTERACTIVE")
-	local popcornCase = interativo and interativo:FindFirstChild("Popcorn Case")
+	local popcornCase = nil -- v82: busca recursiva (ha duas "Cabine" no caminho; o FindFirstChild pegava a errada, sem INTERACTIVE, e vinha nil -> loop voltava pra geladeira)
+	if chicken then
+		for _, d in ipairs(chicken:GetDescendants()) do
+			if d.Name == "Popcorn Case" then popcornCase = d; break end -- v82: baldes de pipoca no topo da prateleira
+		end
+	end
 	return fridge, intoFridge, pan, medPan, popcornCase
 end
 
@@ -10999,6 +11002,9 @@ local function cicloPipoca() -- v81 (Testes)
 		setFarmStatus("Panela media processando...")
 		return true
 	end
+	local milhoNaPanela = false -- v82: milho ja colocado em tentativa anterior nao recoloca (nao volta pra geladeira)
+	for _, d in ipairs(medPan:GetDescendants()) do if d.Name == "Corn" then milhoNaPanela = true; break end end
+	if not milhoNaPanela then
 	-- ingrediente 1: MILHO (geladeira), 1 por vez
 	local cornInst = intoFridge and intoFridge:FindFirstChild("Corn")
 	if not cornInst then
@@ -11021,6 +11027,7 @@ local function cicloPipoca() -- v81 (Testes)
 	BlinkRemote:FireServer(buffer.fromstring(string.char(28, 31)), {medPan, milhoMao}) -- v81: milho na Med Pan (capturado)
 	task.wait(0.4)
 	if not farmPipocaOn then return false end
+	end
 	-- ingrediente 2: CAIXA DE PIPOCA (prateleira), 1 por vez
 	local ref2 = resolverRefs()
 	local caseInst = ref2 and ref2[5]
