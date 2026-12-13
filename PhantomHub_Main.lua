@@ -1296,7 +1296,6 @@ connect(UIS.InputBegan,function(input,processed)
  end
 end)
 label(S.settingsPage,"O botão ☯ também abre o menu.",8,130,302,24,12,muted)
-afkRefresh()
 local unload=button(S.settingsPage,"SELF DESTRUCT",8,180,302,34)
 unload.BackgroundColor3=Color3.fromRGB(100,35,48)
 label(S.settingsPage,"Remove o HUB e desativa todos os módulos.",8,246,302,24,11,muted) -- v113: desceu p/ caber AFK
