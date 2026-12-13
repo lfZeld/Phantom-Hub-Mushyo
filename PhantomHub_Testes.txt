@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v38)
+-- PHANTOM HUB V1.0 (Testes v39)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v38",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v39",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -976,8 +976,10 @@ end)
 -- PREDIÇÃO DA TRAJETÓRIA
 
 local lastUI = 0
+local ultimoErroGrab = -999 -- v39 diag
 
 connect(RunService.Heartbeat,function()
+    local okG, errG = pcall(function() -- v39 diag: captura erro do loop com linha
     if not S.enabled then return end
     local now = os.clock()
 
@@ -1196,6 +1198,11 @@ connect(RunService.Heartbeat,function()
             data.lastPosition = pos
             data.lastTime = now
         end
+    end
+    end)
+    if not okG and os.clock() - ultimoErroGrab > 5 then
+        ultimoErroGrab = os.clock()
+        print("[Grab] erro loop: " .. tostring(errG))
     end
 end)
 
@@ -6284,8 +6291,10 @@ end)
 
 local lastUltState = false
 local CAMERA_OFFSET_AIM = Vector3.new(0, 4, 0) -- v32 FPS: sem alloc por frame
+local ultimoErroAim = -999 -- v39 diag
 
 connect(RunService.RenderStepped,function()
+    local okA, errA = pcall(function() -- v39 diag: captura erro do loop com linha
     -- Low Health Safe
     if u
         and addonLowHealthSafe
@@ -6538,6 +6547,11 @@ connect(RunService.RenderStepped,function()
                 )
             end
         end
+    end
+    end)
+    if not okA and os.clock() - ultimoErroAim > 5 then
+        ultimoErroAim = os.clock()
+        print("[Aim] erro loop: " .. tostring(errA))
     end
 end)
 env.YangAimCleanup = function()
