@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v94)
+-- PHANTOM HUB V1.0 (Testes v95)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v94",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v95",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -11035,6 +11035,8 @@ local function cicloPipoca() -- v86 (Testes): sequencia estrita 1 evento por vez
 			while farmPipocaOn and os.clock() - tW < 1.2 do
 				local charM = player.Character
 				local bpM = player:FindFirstChildOfClass("Backpack")
+				local heldM = (charM and charM:FindFirstChild("Corn")) or (bpM and bpM:FindFirstChild("Corn")) -- v95: clone na mao/mochila (o estoque fica na geladeira; sem isso redisparava o take com o item ja na mao)
+				if heldM then milhoMao = heldM; break end
 				if cornInst.Parent ~= paiAntes and (cornInst.Parent == nil or cornInst.Parent == charM or cornInst.Parent == bpM) then milhoMao = cornInst; break end -- v94: essa instancia saiu da geladeira = pegou
 				task.wait(0.1)
 			end
@@ -11078,6 +11080,8 @@ local function cicloPipoca() -- v86 (Testes): sequencia estrita 1 evento por vez
 			while farmPipocaOn and os.clock() - tW < 1.2 do
 				local charC = player.Character
 				local bpC = player:FindFirstChildOfClass("Backpack")
+				local heldC = (charC and charC:FindFirstChild("Popcorn Case")) or (bpC and bpC:FindFirstChild("Popcorn Case")) -- v95: clone na mao/mochila
+				if heldC then caixaMao = heldC; break end
 				if caseInst.Parent ~= paiAntes and (caseInst.Parent == nil or caseInst.Parent == charC or caseInst.Parent == bpC) then caixaMao = caseInst; break end -- v94: essa instancia saiu da prateleira = pegou
 				task.wait(0.1)
 			end
