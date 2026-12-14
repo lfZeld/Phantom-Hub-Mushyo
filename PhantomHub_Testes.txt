@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v129)
+-- PHANTOM HUB V1.0 (Testes v130)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v129",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v130",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -331,8 +331,9 @@ connect(UIS.InputEnded,function(input)
 end)
 connect(UIS.WindowFocusReleased,function() menuDrag=nil end)
 local sidebar=create("ScrollingFrame",frame,{Position=UDim2.fromOffset(56,52),Size=UDim2.fromOffset(104,254),BackgroundColor3=Color3.fromRGB(22,22,30),BorderSizePixel=0,CanvasSize=UDim2.fromOffset(0,470),ScrollBarThickness=4,ScrollingEnabled=true,ElasticBehavior=Enum.ElasticBehavior.WhenScrollable}) -- v128 layout 2: sublista
-local railFrame, railScroll, railBtns = nil, nil, {} -- v128: trilho de icones (layout 2)
+local railFrame, railScroll, railBtns, dockBar, dockBtns = nil, nil, {}, nil, {} -- v128/v130: dock inferior declarado
 round(sidebar,8)
+sidebar.Visible=false -- v130: sem sidebar (navegacao virou dock inferior)
 label(sidebar,"GAMES",4,5,96,22,11,muted) -- v128
 S.page=create("Frame",frame,{Position=UDim2.fromOffset(166,52),Size=UDim2.fromOffset(314,333),BackgroundTransparency=1})
 S.tab=button(sidebar,"🏀 Queimada",4,32,96,34)
@@ -1365,7 +1366,7 @@ env.PhantomEscalaHub = function()
 	local W = frame.Size.X.Offset
 	local H = frame.Size.Y.Offset
 	local sidebarW = math.clamp(W * 104 / 490, 88, 220) -- v128: sublista (trilho soma 40)
-	local pageX = sidebarW + 62 -- v128: rail(40) + sublista + gaps
+	local pageX = math.max(12, (W - 314) / 2) -- v130: conteudo centrado (dock embaixo, sem sidebar)
 	local pageW = math.max(240, W - pageX - 10)
 	sidebar.Size = UDim2.fromOffset(sidebarW, math.max(120, H - 96))
 	if railFrame then railFrame.Size = UDim2.fromOffset(40, math.max(120, H - 96)); railScroll.Size = UDim2.fromOffset(40, math.max(120, H - 96)) end -- v128
@@ -1442,6 +1443,7 @@ local function selectTab(which)
         frame.Position = UDim2.new(frame.Position.X.Scale, -largHub / 2, frame.Position.Y.Scale, -altHub / 2)
     end
     sidebar.Size=UDim2.fromOffset(104,activeHeight-96) -- v128
+    if dockBar then dockBar.Position=UDim2.fromOffset(8,activeHeight-72) end -- v130: dock inferior acompanha a altura
     hubFooter.Position=UDim2.fromOffset(16,activeHeight-32)
     hubCredit.Position=UDim2.fromOffset(frame.Size.X.Offset-70,activeHeight-32)
     for i,btn in ipairs({S.tab,S.velhaTab,poolTab,S.birdTab,S.snakeTab,S.settingsTab,pincelTab,aimTab}) do
@@ -1468,26 +1470,28 @@ connect(S.adminTab.Activated,function() selectTab(9) end)
 connect(sidebar:FindFirstChild("PoolTab").Activated,function() selectTab(3) end)
 connect(sidebar:FindFirstChild("EasterEggsTab").Activated,function() selectTab(10) end)
 do local farmTabBtn = sidebar:FindFirstChild("FarmTab"); if farmTabBtn then connect(farmTabBtn.Activated,function() selectTab(12) end) end
-railFrame = create("Frame",frame,{Name="IconRail",Position=UDim2.fromOffset(10,52),Size=UDim2.fromOffset(40,254),BackgroundColor3=Color3.fromRGB(22,22,30),BorderSizePixel=0}) -- v128 layout 2
-round(railFrame,8)
-railScroll = create("ScrollingFrame",railFrame,{Position=UDim2.fromOffset(0,0),Size=UDim2.fromOffset(40,254),BackgroundColor3=Color3.fromRGB(22,22,30),BorderSizePixel=0,CanvasSize=UDim2.fromOffset(0,470),ScrollBarThickness=0,ScrollingEnabled=true})
-local railTabs = {{idx=1,ic="🏀",y=32},{idx=2,ic="❌",y=72},{idx=3,ic="🎱",y=112},{idx=4,ic="🐤",y=152},{idx=5,ic="🐍",y=192},{idx=7,ic="🖌",y=232},{idx=10,ic="🥚",y=272},{idx=12,ic="🍳",y=312},{idx=8,ic="🎯",y=352},{idx=9,ic="🛡",y=392},{idx=6,ic="⚙",y=424}} -- v128
-for _, defR in ipairs(railTabs) do
-local rb = button(railScroll, defR.ic, 3, defR.y, 34, 34)
-rb.TextSize = 16
-rb.Name = "RailTab" .. defR.idx
-railBtns[defR.idx] = rb
-connect(rb.Activated, function() selectTab(defR.idx) end)
+dockBar = create("Frame",frame,{Name="BottomDock",Position=UDim2.fromOffset(8,318),Size=UDim2.fromOffset(474,62),BackgroundColor3=Color3.fromRGB(22,26,36),BorderSizePixel=0}) -- v130 layout 3: dock inferior
+round(dockBar,14)
+local dockTabs = {{idx=1,ic="🏀",lb="Queimada"},{idx=2,ic="❌",lb="Velha"},{idx=3,ic="🎱",lb="Sinuca"},{idx=4,ic="🐤",lb="Bird"},{idx=5,ic="🐍",lb="Snake"},{idx=7,ic="🖌",lb="Pincel"},{idx=10,ic="🥚",lb="Spawn"},{idx=12,ic="🍳",lb="Farms"},{idx=8,ic="🎯",lb="Aim"},{idx=9,ic="🛡",lb="Admin"},{idx=6,ic="⚙",lb="Config"}} -- v130
+for iD, defD in ipairs(dockTabs) do
+local db = button(dockBar, defD.ic, 2 + (iD - 1) * 43, 3, 40, 32)
+db.TextSize = 17
+db.Name = "DockTab" .. defD.idx
+dockBtns[defD.idx] = db
+create("TextLabel",db,{Position=UDim2.fromOffset(-2,34),Size=UDim2.fromOffset(44,12),BackgroundTransparency=1,Text=defD.lb,TextSize=9,TextColor3=white,Font=Enum.Font.GothamMedium}) -- v130
+connect(db.Activated, function() selectTab(defD.idx) end)
 end
-connect(RunService.RenderStepped, function() -- v128: sincroniza trilho com a sublista (scroll/visibilidade/destaque)
-if railFrame.Visible ~= sidebar.Visible then railFrame.Visible = sidebar.Visible end
-if railScroll.CanvasPosition.Y ~= sidebar.CanvasPosition.Y then railScroll.CanvasPosition = sidebar.CanvasPosition end
+if hubFooter then hubFooter.Visible = false end -- v130: dock ocupa o rodape
+if hubCredit then hubCredit.Visible = false end -- v130
+connect(RunService.RenderStepped, function() -- v130: destaque do dock pela aba atual; some no welcome (11)
 local cur = env.PhantomCurrentTab or 0
-for idxR, rb in pairs(railBtns) do
-local want = (idxR == cur) and Color3.fromRGB(48,35,68) or Color3.fromRGB(30,30,40)
-if rb.BackgroundColor3 ~= want then rb.BackgroundColor3 = want end
+local querVisivel = cur ~= 11
+if dockBar.Visible ~= querVisivel then dockBar.Visible = querVisivel end
+for idxD, db in pairs(dockBtns) do
+local want = (idxD == cur) and Color3.fromRGB(124,58,237) or Color3.fromRGB(30,30,40)
+if db.BackgroundColor3 ~= want then db.BackgroundColor3 = want end
 end
-end) end -- v40 resiliente
+end)
 selectTab(1)
 selectTab(11)
 S.gui = gui
@@ -10112,7 +10116,7 @@ connect(btnComecar.Activated, function()
     local estavaEscondida = not sidebar.Visible
     env.PhantomWelcomeIntro = false
     if estavaEscondida then
-        sidebar.Visible = true
+        -- v130: sidebar antiga nao volta (navegacao e o dock inferior)
         sidebar.Position = UDim2.fromOffset(-142, 52)
         TweenService:Create(sidebar, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Position = UDim2.fromOffset(10, 52)}):Play()
     end
