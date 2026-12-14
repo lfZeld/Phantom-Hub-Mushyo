@@ -4116,7 +4116,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v137)
+-- PHANTOM HUB V1.0 (Testes v139)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -4132,7 +4132,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v137",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v139",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -5505,7 +5505,7 @@ selectTab(1)
 selectTab(11)
 -- v136 (Testes): janela Splix por cima (GUI antiga oculta de fallback)
 gui.Enabled = false
-local SplixWindow = SplixLib:New({Name = "Phantom Hub", Size = Vector2.new(820,560), Accent = Color3.fromRGB(124,58,237)}) -- v137: janela larga p/ caber as 11 abas
+local SplixWindow = SplixLib:New({Name = "Phantom Hub", Size = Vector2.new(720,410), Accent = Color3.fromRGB(124,58,237)}) -- v137: janela larga p/ caber as 11 abas
 local spQueimada = SplixWindow:Page({Name = "Queimada"})
 local spVelha = SplixWindow:Page({Name = "Velha"})
 local spSinuca = SplixWindow:Page({Name = "Sinuca"})
