@@ -4116,7 +4116,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v140)
+-- PHANTOM HUB V1.0 (Testes v141)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -4132,7 +4132,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v140",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v141",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -5505,21 +5505,27 @@ selectTab(1)
 selectTab(11)
 -- v136 (Testes): janela Splix por cima (GUI antiga oculta de fallback)
 gui.Enabled = false
-local SplixWindow = SplixLib:New({Name = "Phantom Hub", Size = Vector2.new(680,410), Accent = Color3.fromRGB(124,58,237)}) -- v137: janela larga p/ caber as 11 abas
-local spQueimada = SplixWindow:Page({Name = "Queim."}) -- v140: nome curto p/ caber embaixo
-local spVelha = SplixWindow:Page({Name = "Velha"})
-local spSinuca = SplixWindow:Page({Name = "Sinuca"})
-local spBird = SplixWindow:Page({Name = "Bird"})
-local spSnake = SplixWindow:Page({Name = "Snake"})
+local SplixWindow = SplixLib:New({Name = "Phantom Hub", Size = Vector2.new(560,410), Accent = Color3.fromRGB(124,58,237)}) -- v137: janela larga p/ caber as 11 abas
+local spGame = SplixWindow:Page({Name = "Game"}) -- v141: todos os jogos numa aba
 local spPincel = SplixWindow:Page({Name = "Pincel"})
-local spSpawn = SplixWindow:Page({Name = "Spawn"}) -- v137: nome curto
+local spSpawn = SplixWindow:Page({Name = "Spawn"})
 local spFarms = SplixWindow:Page({Name = "Farms"})
-local spAim = SplixWindow:Page({Name = "Aim"}) -- v137: nome curto
+local spAim = SplixWindow:Page({Name = "Aim"})
 local spAdmin = SplixWindow:Page({Name = "Admin"})
-local spConfig = SplixWindow:Page({Name = "Config"}) -- v137: nome curto
+local spConfig = SplixWindow:Page({Name = "Config"})
 env.PhantomSplixFarms = spFarms:Section({Name = "Main", Side = "Left"})
+env.PhantomSplixBird = spGame:Section({Name = "Bird", Side = "Right"}) -- v141
+env.PhantomSplixSnake = spGame:Section({Name = "Snake", Side = "Left"}) -- v141
+env.PhantomSplixPool = spGame:Section({Name = "Sinuca", Side = "Left"}) -- v141
+env.PhantomSplixAdmin = spAdmin:Section({Name = "Main", Side = "Left"}) -- v141
+env.PhantomSplixPincel = spPincel:Section({Name = "Main", Side = "Left"}) -- v141
+env.PhantomSplixSpawn = spSpawn:Section({Name = "Main", Side = "Left"}) -- v141
+env.PhantomSplixAim = spAim:Section({Name = "Main", Side = "Left"}) -- v141
+local secVelhaSplix = spGame:Section({Name = "Velha", Side = "Right"}) -- v141 placeholder (board migra depois)
 local function abrirGuiAntiga() gui.Enabled = true; if SplixWindow.Fade then pcall(function() SplixWindow:Fade() end) end end -- v136
-local secQueimada = spQueimada:Section({Name = "Auto Grab", Side = "Left"})
+secVelhaSplix:Label({Name = "Controles migrando para esta UI.", Middle = true})
+secVelhaSplix:Button({Name = "Abrir GUI antiga", Callback = function() abrirGuiAntiga() end})
+local secQueimada = spGame:Section({Name = "Queimada", Side = "Left"}) -- v141
 secQueimada:Toggle({Name = "AUTO GRAB", Default = false, Callback = function(state)
 	S.enabled = state
 	if S.toggle then S.toggle.Text = state and "AUTO GRAB — ON" or "AUTO GRAB — OFF"; S.toggle.BackgroundColor3 = state and Color3.fromRGB(25,100,65) or Color3.fromRGB(70,30,42) end
@@ -5540,7 +5546,7 @@ secQueimada:Toggle({Name = "Devolver pro Arremessador", Default = false, Callbac
 	env.PhantomThrowBack = state
 	if env.PhantomThrowBackSwitch then env.PhantomThrowBackSwitch(state) end
 end})
-secQueimada:Slider({Name = "Antecipação", Minimum = 100, Maximum = 800, Default = 400, Decimals = 1, Suffix = " ms", Callback = function(v) -- v137: Decimals=1 (0 virava nan)
+secQueimada:Slider({Name = "Antecipação", Minimum = 100, Maximum = 800, Default = 400, Decimals = 1, Suffix = " ms", Callback = function(v)
 	S.anticipation = math.clamp(v / 1000, 0.1, 0.8)
 	if S.timing then S.timing.Text = string.format("%d ms", math.round(S.anticipation * 1000)) end
 end})
@@ -5552,17 +5558,7 @@ secConfig:Button({Name = "SELF DESTRUCT", Callback = function()
 	if SplixWindow.Unload then pcall(function() SplixWindow:Unload() end) end
 end})
 secConfig:Button({Name = "Abrir GUI antiga (CFG completa)", Callback = function() abrirGuiAntiga() end}) -- v136
-env.PhantomSplixBird = spBird:Section({Name = "Main", Side = "Left"}) -- v137
-env.PhantomSplixSnake = spSnake:Section({Name = "Main", Side = "Left"}) -- v137
-env.PhantomSplixPool = spSinuca:Section({Name = "Main", Side = "Left"}) -- v137
-env.PhantomSplixAdmin = spAdmin:Section({Name = "Main", Side = "Left"}) -- v137
-env.PhantomSplixPincel = spPincel:Section({Name = "Main", Side = "Left"}) -- v137
-local paginasPendentes = {spVelha, spSpawn, spAim} -- v137: resto ainda placeholder
-for _, pgPendente in ipairs(paginasPendentes) do
-local secPend = pgPendente:Section({Name = "Main", Side = "Left"})
-secPend:Label({Name = "Controles migrando para esta UI.", Middle = true})
-secPend:Button({Name = "Abrir GUI antiga", Callback = function() abrirGuiAntiga() end})
-end
+
 SplixWindow:Initialize() -- v136
 S.gui = gui
 S.frame = frame
@@ -10733,8 +10729,8 @@ env.YangAimConfig = {
 	end
 }
 label(S.aimPage,"Aim Lock",8,0,302,28,19,white)
-local aimSettingsButton=button(S.aimPage,"Aim Lock Settings",8,330,302,34)
-connect(aimSettingsButton.Activated,showSafetyMenu)
+env.PhantomSplixAim:Toggle({Name = "Aim Lock", Default = false, Callback = function(state) if env.PhantomAimIsOn and env.PhantomAimToggle and env.PhantomAimIsOn() ~= state then env.PhantomAimToggle() end end}) -- v141 Splix
+env.PhantomSplixAim:Button({Name = "Aim Lock Settings", Callback = function() showSafetyMenu() end}) -- v141
 
 env.PhantomAimToggle = toggleAim
 env.PhantomAimButton = c
@@ -10745,7 +10741,7 @@ env.PhantomAimIsOn = function() return u == true end
 end
 
 do
-    local mobileOption=button(S.aimPage,"Botão flutuante — OFF",8,372,302,34)
+    local mobileOption -- v141: conteudo Splix criado no handler abaixo
     local mobile=create("TextButton",gui,{
         Name="AimMobileButton",Size=UDim2.fromOffset(82,64),
         Position=UDim2.new(1,-100,0.55,0),BackgroundColor3=Color3.fromRGB(28,23,40),
@@ -10763,13 +10759,12 @@ do
     refreshMobile()
     connect(env.PhantomAimButton:GetPropertyChangedSignal("Text"),refreshMobile)
     local drag,origin,start,moved
-    connect(mobileOption.Activated,function()
-        mobile.Visible=not mobile.Visible
-        mobileOption.Text=mobile.Visible and "Botão flutuante — ON" or "Botão flutuante — OFF"
-        mobileOption.BackgroundColor3=mobile.Visible and Color3.fromRGB(48,35,68) or Color3.fromRGB(30,30,40)
-        drag=nil
-        refreshMobile()
-    end)
+    mobileOption = env.PhantomSplixAim:Toggle({Name = "Botão flutuante", Default = false, Callback = function(state) -- v141 Splix
+		mobile.Visible = state
+		drag = nil
+		refreshMobile()
+	end})
+
     connect(mobile.InputBegan,function(input)
         if drag or (input.UserInputType~=Enum.UserInputType.Touch and input.UserInputType~=Enum.UserInputType.MouseButton1) then return end
         drag=input
@@ -12307,12 +12302,7 @@ switchPincel("Friend Detect", 234, false, function(state) friendDetectLigado = s
 local cardPredict = create("Frame", pincelPage, {Position = UDim2.fromOffset(8, 268), Size = UDim2.fromOffset(302, 142), BackgroundColor3 = Color3.fromRGB(22, 22, 30), BorderSizePixel = 0})
 round(cardPredict, 8)
 create("UIStroke", cardPredict, {Color = purple, Thickness = 1})
-local predictModeBotao = button(pincelPage, "Predict Mode: Manual", 8, 272, 302, 32)
-create("UIStroke", predictModeBotao, {Color = purple, Thickness = 1})
-connect(predictModeBotao.Activated, function()
-	predictManualMode = not predictManualMode
-	predictModeBotao.Text = predictManualMode and "Predict Mode: Manual" or "Predict Mode: Auto-detect"
-end)
+local predictModeBotao = env.PhantomSplixPincel:Toggle({Name = "Predict Mode: Manual", Default = true, Callback = function(state) predictManualMode = state end}) -- v141 Splix (true=Manual)
 
 local function criarSliderPincel(texto, y, minV, maxV, inicial, sufixo, cor, callback) -- v137: slider via Splix (mesma assinatura/updater)
 	local conteudo = env.PhantomSplixPincel:Slider({Name = texto, Minimum = minV, Maximum = maxV, Default = inicial, Decimals = 1, Suffix = sufixo, Callback = function(v) callback(v) end})
@@ -13865,57 +13855,27 @@ end
 label(easterPage, "Item Spawn", 8, 0, 302, 25, 19, white)
 label(easterPage, "Itens escondidos pelo mapa", 8, 26, 302, 20, 11, purple)
 local setSwitchDeathNote = nil
-local function criarSwitchEaster(texto, y, callback, destinoTp)
-    local row = create("Frame", easterPage, {Position = UDim2.fromOffset(8, y), Size = UDim2.fromOffset(302, 32), BackgroundColor3 = Color3.fromRGB(28, 28, 37), BorderSizePixel = 0})
-    round(row, 7)
-    label(row, texto, 10, 0, destinoTp and 185 or 230, 32, 12, white)
-    local btn = button(row, "", 248, 5, 44, 22)
-    round(btn, 11)
-    local knob = create("Frame", btn, {Size = UDim2.fromOffset(16, 16), BackgroundColor3 = white, BorderSizePixel = 0})
-    round(knob, 8)
-    if destinoTp then
-        local btnTp = button(row, "tp", 196, 4, 34, 24)
-        btnTp.TextSize = 12
-        btnTp.BackgroundColor3 = purple
-        btnTp.TextColor3 = white
-        round(btnTp, 6)
-        create("UIStroke", btnTp, {Color = Color3.fromRGB(255, 160, 220), Thickness = 1})
-        connect(btnTp.MouseEnter, function()
-            btnTp.BackgroundColor3 = Color3.fromRGB(175, 120, 255)
-        end)
-        connect(btnTp.MouseLeave, function()
-            btnTp.BackgroundColor3 = purple
-        end)
-        local tpIndice = 0
-        connect(btnTp.Activated, function()
-            local charTp = player.Character
-            local rootTp = charTp and charTp:FindFirstChild("HumanoidRootPart")
-            if rootTp then
-                local destinoFinal = destinoTp
-                if type(destinoTp) == "table" then
-                    tpIndice = (tpIndice % #destinoTp) + 1
-                    destinoFinal = destinoTp[tpIndice]
-                end
-                rootTp.CFrame = CFrame.new(destinoFinal)
-                rootTp.AssemblyLinearVelocity = Vector3.zero
-            end
-        end)
-    end
-    local estado = false
-    local function refresh()
-        btn.BackgroundColor3 = estado and purple or Color3.fromRGB(55, 55, 65)
-        knob.Position = UDim2.fromOffset(estado and 25 or 3, 3)
-    end
-    connect(btn.Activated, function()
-        estado = not estado
-        refresh()
-        callback(estado)
-    end)
-    refresh()
-    return function(novoEstado)
-        estado = novoEstado == true
-        refresh()
-    end
+local function criarSwitchEaster(texto, y, callback, destinoTp) -- v141: switch+TP via Splix (mesma assinatura/retorno)
+	local conteudo = env.PhantomSplixSpawn:Toggle({Name = texto, Default = false, Callback = function(state) callback(state) end})
+	if destinoTp then
+		local tpIndice = 0
+		env.PhantomSplixSpawn:Button({Name = "TP " .. texto, Callback = function()
+			local charTp = player.Character
+			local rootTp = charTp and charTp:FindFirstChild("HumanoidRootPart")
+			if rootTp then
+				local destinoFinal = destinoTp
+				if type(destinoTp) == "table" then
+					tpIndice = (tpIndice % #destinoTp) + 1
+					destinoFinal = destinoTp[tpIndice]
+				end
+				rootTp.CFrame = CFrame.new(destinoFinal)
+				rootTp.AssemblyLinearVelocity = Vector3.zero
+			end
+		end})
+	end
+	return function(novoEstado)
+		if conteudo and conteudo.Set then pcall(function() conteudo:Set(novoEstado) end) end
+	end
 end
 setSwitchDeathNote = criarSwitchEaster("Death Note", 52, function(state)
     ligado = state
