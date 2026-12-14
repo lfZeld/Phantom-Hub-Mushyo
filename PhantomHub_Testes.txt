@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v125)
+-- PHANTOM HUB V1.0 (Testes v126)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v125",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v126",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -11340,7 +11340,7 @@ local function cicloBolo()
 				BlinkRemote:FireServer(buffer.fromstring("x"), {inst}) -- v104: remote {120} de pegar (usuario)
 				local tW = os.clock()
 				local nW = 0
-				while farmBoloOn and os.clock() - tW < 4 do -- v125: janela de 4s por disparo (espera replicar sem redisparar/spammar)
+				while farmBoloOn and os.clock() - tW < math.min(4, orcamento or 24) do -- v126: janela nao passa do orcamento da sonda
 					nW = nW + 1
 					local charB = player.Character
 					local bpB = player:FindFirstChildOfClass("Backpack")
@@ -11369,23 +11369,28 @@ local function cicloBolo()
 	if not (mixTable:GetAttribute("Processing") or mixTable:GetAttribute("Busy") or mixTable:GetAttribute("CanBeCollected")) then -- v118: processando/pronto NAO ressincroniza (ingredientes somem da mesa ao virar bolo)
 		for _, ing in ipairs(ingredientesBolo) do boloFeitos[ing.nome] = dispIng:FindFirstChild(ing.nome) ~= nil or dispIng:FindFirstChild(ing.nome, true) ~= nil end -- v117/v118: so conta como colocado o que esta exibido
 	end
-	for _, ing in ipairs(ingredientesBolo) do -- v125: ORDEM FIXA ditada (ovo, farinha, agua, acucar, leite, chocolate)
+	local faltouBolo = false -- v126: passada de sondagem (pega o que ja spawnou, sem bloquear num item so)
+	for _, ing in ipairs(ingredientesBolo) do
 		if not boloFeitos[ing.nome] then
 			if not farmBoloOn then return false end
 			local inst = ing.buscar()
-			if not inst then setFarmStatus("Aguardando " .. ing.rotulo .. "..."); return true end
-			setFarmStatus("Pegando " .. ing.rotulo .. "...")
-			local held = pegarAtePegar(inst, ing.nome, 20) -- v125: paciente neste item (spawnou/replicou -> pega na hora)
-			if not farmBoloOn then return false end
-			if not held then setFarmStatus("Nao pegou " .. ing.rotulo .. " (tenta de novo)..."); task.wait(1); return true end
-			task.wait(0.5) -- v104: delay pos-pegar (sequencia ditada, 1 por vez)
-			setFarmStatus("Colocando " .. ing.rotulo .. " na mesa...")
-			BlinkRemote:FireServer(buffer.fromstring(string.char(28, ing.colocar)), {mixTable, instanciaColocavel(ing.nome, held)}) -- v104: colocar na mesa (remotes do usuario)
-			task.wait(0.4)
-			if not farmBoloOn then return false end
-			boloFeitos[ing.nome] = true -- v125: etapa feita; ciclos seguintes NAO recolocam
+			if not inst then faltouBolo = true -- v126: esse nem spawnou ainda; vai pro proximo
+			else
+				setFarmStatus("Pegando " .. ing.rotulo .. "...")
+				local held = pegarAtePegar(inst, ing.nome, 2.5) -- v126: sonda curta; spawnado vem na mao, nao ve-io -> proximo disponivel
+				if not farmBoloOn then return false end
+				if held then
+					task.wait(0.5) -- v104: delay pos-pegar (sequencia ditada, 1 por vez)
+					setFarmStatus("Colocando " .. ing.rotulo .. " na mesa...")
+					BlinkRemote:FireServer(buffer.fromstring(string.char(28, ing.colocar)), {mixTable, instanciaColocavel(ing.nome, held)}) -- v104: colocar na mesa (remotes do usuario)
+					task.wait(0.4)
+					if not farmBoloOn then return false end
+					boloFeitos[ing.nome] = true -- v126: etapa feita; ciclos seguintes NAO recolocam
+				else faltouBolo = true end -- v126: nao veio agora; segue pro proximo da passada
+			end
 		end
 	end
+	if faltouBolo then setFarmStatus("Aguardando itens spawnarem..."); task.wait(0.5); return true end -- v126: proxima passada tenta de novo (spawnou -> pega)
 	-- todos colocados: processar (2 remotes do usuario) -> coletar -> vendedor; vendeu -> reseta e repete
 	if temPratoNaMao() then -- v106: bolo pronto em maos
 		venderOvo("bolo") -- v106: TP vendedor, fica ate vender, volta pro fogao
