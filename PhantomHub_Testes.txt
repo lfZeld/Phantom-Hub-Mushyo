@@ -81,11 +81,11 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v131)
+-- PHANTOM HUB V1.0 (Testes v133)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
-local frame=create("Frame",gui,{Size=UDim2.fromOffset(490,350),Position=UDim2.new(0.5,-245,0.5,-175),BackgroundColor3=Color3.fromRGB(17,17,22),BorderSizePixel=0,Active=true,Draggable=false,ClipsDescendants=true})
+local frame=create("Frame",gui,{Size=UDim2.fromOffset(640,420),Position=UDim2.new(0.5,-320,0.5,-210),BackgroundColor3=Color3.fromRGB(17,17,22),BorderSizePixel=0,Active=true,Draggable=false,ClipsDescendants=true})
 round(frame,12)
 create("UIStroke",frame,{Color=Color3.fromRGB(57,48,71),Thickness=1})
 local function label(parent,text,x,y,w,h,size,color)
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v131",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v133",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -108,7 +108,7 @@ local TweenService=game:GetService("TweenService")
 do
     frame.Visible = false
     local vpSplash = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(800, 600)
-    local splash = create("Frame", gui, {Name = "PhantomSplash", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0), Size = UDim2.fromOffset(math.min(490, vpSplash.X * 0.92), math.min(390, vpSplash.Y * 0.7)), BackgroundColor3 = Color3.fromRGB(17, 17, 22), BackgroundTransparency = 0.05, BorderSizePixel = 0, ZIndex = 200})
+    local splash = create("Frame", gui, {Name = "PhantomSplash", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0), Size = UDim2.fromOffset(math.min(640, vpSplash.X * 0.92), math.min(420, vpSplash.Y * 0.7)), BackgroundColor3 = Color3.fromRGB(17, 17, 22), BackgroundTransparency = 0.05, BorderSizePixel = 0, ZIndex = 200})
     round(splash, 12)
     create("UIStroke", splash, {Color = Color3.fromRGB(57, 48, 71), Thickness = 1})
     local simbolo = create("TextLabel", splash, {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.38, 0), Size = UDim2.fromOffset(120, 120), BackgroundTransparency = 1, Text = "☯", TextSize = 95, TextColor3 = white, Font = Enum.Font.GothamBold, ZIndex = 201})
@@ -245,7 +245,7 @@ local function toggleMenu()
   local pos=floating.AbsolutePosition
   frame.Position=UDim2.fromOffset(pos.X,pos.Y)
   frame.Visible=true
-  local t=TweenService:Create(frame,info,{Position=savedPosition,Size=UDim2.fromOffset(frame:GetAttribute("HubWidth") or 490,activeHeight)})
+  local t=TweenService:Create(frame,info,{Position=savedPosition,Size=UDim2.fromOffset(frame:GetAttribute("HubWidth") or 640,activeHeight)})
   activeTween=t
   t:Play()
   t.Completed:Wait()
@@ -1434,7 +1434,7 @@ local function selectTab(which)
     activeHeight=(which==3 or which==7 or which==8) and 605 or (which==6 and 652 or (which==2 and 545 or (which==1 and 427 or 390)))
     local vpHub = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
     local ehTouch = UIS.TouchEnabled
-    local largHub = math.max(ehTouch and 260 or 300, math.min(frame:GetAttribute("HubWidth") or 490, vpHub.X * (ehTouch and 0.72 or 0.94)))
+    local largHub = math.max(ehTouch and 260 or 300, math.min(frame:GetAttribute("HubWidth") or 640, vpHub.X * (ehTouch and 0.72 or 0.94)))
     local altHub = math.clamp(math.min(activeHeight, vpHub.Y * (ehTouch and 0.72 or 0.92)), ehTouch and 240 or 280, activeHeight)
     local tamAnt = frame.Size
     local estavaCentrada = frame.Position.X.Offset == -tamAnt.X.Offset / 2 and frame.Position.Y.Offset == -tamAnt.Y.Offset / 2
@@ -1443,7 +1443,7 @@ local function selectTab(which)
         frame.Position = UDim2.new(frame.Position.X.Scale, -largHub / 2, frame.Position.Y.Scale, -altHub / 2)
     end
     sidebar.Size=UDim2.fromOffset(104,activeHeight-96) -- v128
-    if dockBar then dockBar.Position=UDim2.fromOffset(8,activeHeight-72) end -- v130: dock inferior acompanha a altura
+    if dockBar then dockBar.Position=UDim2.fromOffset(math.max(8,(largHub-560)/2),activeHeight-76) end -- v132: dock flutuante centrado embaixo
     hubFooter.Position=UDim2.fromOffset(16,activeHeight-32)
     hubCredit.Position=UDim2.fromOffset(frame.Size.X.Offset-70,activeHeight-32)
     for i,btn in ipairs({S.tab,S.velhaTab,poolTab,S.birdTab,S.snakeTab,S.settingsTab,pincelTab,aimTab}) do
@@ -1470,11 +1470,11 @@ connect(S.adminTab.Activated,function() selectTab(9) end)
 connect(sidebar:FindFirstChild("PoolTab").Activated,function() selectTab(3) end)
 connect(sidebar:FindFirstChild("EasterEggsTab").Activated,function() selectTab(10) end)
 do local farmTabBtn = sidebar:FindFirstChild("FarmTab"); if farmTabBtn then connect(farmTabBtn.Activated,function() selectTab(12) end) end end -- v131: fecha o do (fechamento estava no fim do bloco do trilho removido)
-dockBar = create("Frame",frame,{Name="BottomDock",Position=UDim2.fromOffset(8,318),Size=UDim2.fromOffset(474,62),BackgroundColor3=Color3.fromRGB(22,26,36),BorderSizePixel=0}) -- v130 layout 3: dock inferior
+dockBar = create("Frame",frame,{Name="BottomDock",Position=UDim2.fromOffset(40,318),Size=UDim2.fromOffset(560,64),BackgroundColor3=Color3.fromRGB(22,26,36),BorderSizePixel=0}) -- v130 layout 3: dock inferior
 round(dockBar,14)
 local dockTabs = {{idx=1,ic="🏀",lb="Queimada"},{idx=2,ic="❌",lb="Velha"},{idx=3,ic="🎱",lb="Sinuca"},{idx=4,ic="🐤",lb="Bird"},{idx=5,ic="🐍",lb="Snake"},{idx=7,ic="🖌",lb="Pincel"},{idx=10,ic="🥚",lb="Spawn"},{idx=12,ic="🍳",lb="Farms"},{idx=8,ic="🎯",lb="Aim"},{idx=9,ic="🛡",lb="Admin"},{idx=6,ic="⚙",lb="Config"}} -- v130
 for iD, defD in ipairs(dockTabs) do
-local db = button(dockBar, defD.ic, 2 + (iD - 1) * 43, 3, 40, 32)
+local db = button(dockBar, defD.ic, 5 + (iD - 1) * 50, 3, 44, 32)
 db.TextSize = 17
 db.Name = "DockTab" .. defD.idx
 dockBtns[defD.idx] = db
