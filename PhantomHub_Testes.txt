@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v126)
+-- PHANTOM HUB V1.0 (Testes v127)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v126",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v127",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -11331,12 +11331,12 @@ local function cicloBolo()
 		end
 		return t
 	end
-	local function pegarAtePegar(inst, nome, orcamento) -- v104/v122/v123/v124: scan ate pegar, com orcamento por item
+	local function pegarAtePegar(inst, nome, orcamento) -- v104/v122/v123/v124/v127: scan ate pegar; snapshot nil 1x por chamada (FPS)
+		local antesNil = idsNil(nome) -- v127: foto UMA vez por chamada (getnilinstances e pesado; antes era a cada disparo)
 		local t0 = os.clock()
 		while farmBoloOn and os.clock() - t0 < (orcamento or 24) do -- v124: rodada aleatoria usa orcamento curto e passa pro proximo
 			if inst then
 				local paiAntes = inst.Parent
-				local antesNil = idsNil(nome) -- v122: foto antes do disparo p/ achar clone novo depois
 				BlinkRemote:FireServer(buffer.fromstring("x"), {inst}) -- v104: remote {120} de pegar (usuario)
 				local tW = os.clock()
 				local nW = 0
@@ -11347,7 +11347,7 @@ local function cicloBolo()
 					local held = (charB and charB:FindFirstChild(nome)) or (bpB and bpB:FindFirstChild(nome))
 					if held then return held end
 					if inst.Parent ~= paiAntes and (inst.Parent == nil or inst.Parent == charB or inst.Parent == bpB) then return inst end
-					if nW % 3 == 1 then -- v122: clone nil-parented novo (item na mao sem ser filho do character)
+					if nW % 10 == 1 then -- v127: scan nil so a cada ~1s (getnilinstances pesado causava queda de FPS)
 						for idNil, objNil in pairs(idsNil(nome)) do if not antesNil[idNil] then return objNil end end
 					end
 					task.wait(0.1)
