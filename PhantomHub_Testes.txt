@@ -81,11 +81,11 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v134)
+-- PHANTOM HUB V1.0 (Testes v135)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
-local frame=create("Frame",gui,{Size=UDim2.fromOffset(640,420),Position=UDim2.new(0.5,-320,0.5,-210),BackgroundColor3=Color3.fromRGB(17,17,22),BorderSizePixel=0,Active=true,Draggable=false,ClipsDescendants=true})
+local frame=create("Frame",gui,{Size=UDim2.fromOffset(490,350),Position=UDim2.new(0.5,-245,0.5,-175),BackgroundColor3=Color3.fromRGB(17,17,22),BorderSizePixel=0,Active=true,Draggable=false,ClipsDescendants=true})
 round(frame,12)
 create("UIStroke",frame,{Color=Color3.fromRGB(57,48,71),Thickness=1})
 local function label(parent,text,x,y,w,h,size,color)
@@ -96,17 +96,56 @@ local function button(parent,text,x,y,w,h)
  round(btn,7)
  return btn
 end
-create("Frame",frame,{Name="TitleBar",Position=UDim2.fromOffset(0,0),Size=UDim2.fromOffset(640,40),BackgroundColor3=Color3.fromRGB(24,24,34),BorderSizePixel=0}) -- v134: faixa do titulo (mockup)
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v134",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
-local minimize=button(frame,"−",558,10,28,26) -- v134: canto direito da janela larga
-local close=button(frame,"×",592,10,28,26) -- v134
+label(frame,"V1.0 • Testes v135",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+local minimize=button(frame,"−",414,10,28,26)
+local close=button(frame,"×",448,10,28,26)
 local minimized=false
 local activeHeight=390
 local hubFooter, hubCredit
 local UIS=game:GetService("UserInputService")
 local TweenService=game:GetService("TweenService")
+do
+    frame.Visible = false
+    local vpSplash = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(800, 600)
+    local splash = create("Frame", gui, {Name = "PhantomSplash", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0), Size = UDim2.fromOffset(math.min(490, vpSplash.X * 0.92), math.min(390, vpSplash.Y * 0.7)), BackgroundColor3 = Color3.fromRGB(17, 17, 22), BackgroundTransparency = 0.05, BorderSizePixel = 0, ZIndex = 200})
+    round(splash, 12)
+    create("UIStroke", splash, {Color = Color3.fromRGB(57, 48, 71), Thickness = 1})
+    local simbolo = create("TextLabel", splash, {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.38, 0), Size = UDim2.fromOffset(120, 120), BackgroundTransparency = 1, Text = "☯", TextSize = 95, TextColor3 = white, Font = Enum.Font.GothamBold, ZIndex = 201})
+    local tituloSplash = create("TextLabel", splash, {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.60, 0), Size = UDim2.new(0.9, 0, 0, 30), BackgroundTransparency = 1, Text = "Phantom Hub", TextSize = 22, TextColor3 = purple, Font = Enum.Font.GothamBold, ZIndex = 201})
+    local barraBg = create("Frame", splash, {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.72, 0), Size = UDim2.new(0.6, 0, 0, 10), BackgroundColor3 = Color3.fromRGB(35, 35, 45), BorderSizePixel = 0, ClipsDescendants = true, ZIndex = 201})
+    round(barraBg, 5)
+    local barraFill = create("Frame", barraBg, {Size = UDim2.fromScale(0, 1), BackgroundColor3 = purple, BorderSizePixel = 0, ZIndex = 202})
+    round(barraFill, 5)
+    local carregando = create("TextLabel", splash, {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.79, 0), Size = UDim2.new(0.9, 0, 0, 22), BackgroundTransparency = 1, Text = "Carregando Phantom Hub", TextSize = 13, TextColor3 = muted, Font = Enum.Font.GothamMedium, ZIndex = 201})
+    local creditoSplash = create("TextLabel", splash, {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.87, 0), Size = UDim2.new(0.9, 0, 0, 18), BackgroundTransparency = 1, Text = "By Yang", TextSize = 11, TextColor3 = muted, Font = Enum.Font.GothamMedium, ZIndex = 201})
 
+    task.spawn(function()
+        local t0 = os.clock()
+        local durSplash = 1.6
+        while splash.Parent and os.clock() - t0 < durSplash do
+            local pSplash = math.clamp((os.clock() - t0) / durSplash, 0, 1)
+            simbolo.Rotation = (os.clock() * 160) % 360
+            barraFill.Size = UDim2.fromScale(pSplash, 1)
+            carregando.Text = "Carregando Phantom Hub" .. string.rep(".", 1 + (math.floor(os.clock() * 3) % 3))
+            task.wait()
+        end
+        if splash.Parent then
+            pcall(function()
+                TweenService:Create(splash, TweenInfo.new(0.35), {BackgroundTransparency = 1}):Play()
+                TweenService:Create(simbolo, TweenInfo.new(0.35), {TextTransparency = 1}):Play()
+                TweenService:Create(tituloSplash, TweenInfo.new(0.35), {TextTransparency = 1}):Play()
+                TweenService:Create(carregando, TweenInfo.new(0.35), {TextTransparency = 1}):Play()
+                TweenService:Create(creditoSplash, TweenInfo.new(0.35), {TextTransparency = 1}):Play()
+            end)
+            task.wait(0.4)
+            if splash.Parent then splash:Destroy() end
+        end
+        if gui.Parent then
+            frame.Visible = true
+        end
+    end)
+end
 do
     local ultimoVp = nil
     task.spawn(function()
@@ -206,7 +245,7 @@ local function toggleMenu()
   local pos=floating.AbsolutePosition
   frame.Position=UDim2.fromOffset(pos.X,pos.Y)
   frame.Visible=true
-  local t=TweenService:Create(frame,info,{Position=savedPosition,Size=UDim2.fromOffset(frame:GetAttribute("HubWidth") or 640,activeHeight)})
+  local t=TweenService:Create(frame,info,{Position=savedPosition,Size=UDim2.fromOffset(frame:GetAttribute("HubWidth") or 490,activeHeight)})
   activeTween=t
   t:Play()
   t.Completed:Wait()
@@ -291,13 +330,11 @@ connect(UIS.InputEnded,function(input)
  if input==menuDrag then menuDrag=nil end
 end)
 connect(UIS.WindowFocusReleased,function() menuDrag=nil end)
-local sidebar=create("ScrollingFrame",frame,{Position=UDim2.fromOffset(56,52),Size=UDim2.fromOffset(104,254),BackgroundColor3=Color3.fromRGB(22,22,30),BorderSizePixel=0,CanvasSize=UDim2.fromOffset(0,470),ScrollBarThickness=4,ScrollingEnabled=true,ElasticBehavior=Enum.ElasticBehavior.WhenScrollable}) -- v128 layout 2: sublista
-local railFrame, railScroll, railBtns, dockBar, dockBtns = nil, nil, {}, nil, {} -- v128/v130: dock inferior declarado
+local sidebar=create("ScrollingFrame",frame,{Position=UDim2.fromOffset(10,52),Size=UDim2.fromOffset(142,254),BackgroundColor3=Color3.fromRGB(22,22,30),BorderSizePixel=0,CanvasSize=UDim2.fromOffset(0,470),ScrollBarThickness=4,ScrollingEnabled=true,ElasticBehavior=Enum.ElasticBehavior.WhenScrollable})
 round(sidebar,8)
-sidebar.Visible=false -- v130: sem sidebar (navegacao virou dock inferior)
-label(sidebar,"GAMES",4,5,96,22,11,muted) -- v128
-S.page=create("Frame",frame,{Position=UDim2.fromOffset(166,52),Size=UDim2.fromOffset(314,333),BackgroundTransparency=1})
-S.tab=button(sidebar,"🏀 Queimada",4,32,96,34)
+label(sidebar,"GAMES",12,5,120,22,11,muted)
+S.page=create("Frame",frame,{Position=UDim2.fromOffset(162,52),Size=UDim2.fromOffset(318,333),BackgroundTransparency=1})
+S.tab=button(sidebar,"🏀 Queimada",7,32,128,34)
 S.tab.BackgroundColor3=Color3.fromRGB(48,35,68)
 label(S.page,"Queimada",8,0,302,25,19,purple).TextXAlignment=Enum.TextXAlignment.Center
 label(S.page,"Auto Grab • Performance Edition",8,26,302,19,11,muted).TextXAlignment=Enum.TextXAlignment.Center
@@ -1216,28 +1253,28 @@ print("[YANG] Single Object Ring")
 print("[YANG] Red Ball Highlight")
 print("[YANG] Adaptive Ping")
 -- SEGUNDA ABA
-S.hubPage=create("Frame",frame,{Position=UDim2.fromOffset(166,52),Size=UDim2.fromOffset(314,449),BackgroundTransparency=1,Visible=false})
-S.velhaTab=button(sidebar,"❌ Jogo da Velha",4,72,96,34)
-S.birdPage=create("Frame",frame,{Position=UDim2.fromOffset(166,52),Size=UDim2.fromOffset(314,254),BackgroundTransparency=1,Visible=false})
-S.birdTab=button(sidebar,"🐤 Flappy Bird",4,152,96,34)
+S.hubPage=create("Frame",frame,{Position=UDim2.fromOffset(162,52),Size=UDim2.fromOffset(318,449),BackgroundTransparency=1,Visible=false})
+S.velhaTab=button(sidebar,"❌ Jogo da Velha",7,72,128,34)
+S.birdPage=create("Frame",frame,{Position=UDim2.fromOffset(162,52),Size=UDim2.fromOffset(318,254),BackgroundTransparency=1,Visible=false})
+S.birdTab=button(sidebar,"🐤 Flappy Bird",7,152,128,34)
 S.birdTab.TextSize=11
 S.birdTab.TextXAlignment=Enum.TextXAlignment.Left
 create("UIPadding",S.birdTab,{PaddingLeft=UDim.new(0,5),PaddingRight=UDim.new(0,22)})
 label(sidebar,"📱",115,152,20,34,12,purple)
-S.snakePage=create("Frame",frame,{Position=UDim2.fromOffset(166,52),Size=UDim2.fromOffset(314,254),BackgroundTransparency=1,Visible=false})
-S.snakeTab=button(sidebar,"🐍 Snake",4,192,96,34)
+S.snakePage=create("Frame",frame,{Position=UDim2.fromOffset(162,52),Size=UDim2.fromOffset(318,254),BackgroundTransparency=1,Visible=false})
+S.snakeTab=button(sidebar,"🐍 Snake",7,192,128,34)
 S.snakeTab.TextXAlignment=Enum.TextXAlignment.Left
 create("UIPadding",S.snakeTab,{PaddingLeft=UDim.new(0,5)})
 label(sidebar,"📱",115,192,20,34,12,purple)
-S.settingsPage=create("Frame",frame,{Position=UDim2.fromOffset(166,52),Size=UDim2.fromOffset(314,614),BackgroundTransparency=1,Visible=false}) -- v111: altura p/ caber o switch AFK
-S.settingsTab=button(sidebar,"⚙ Configurações",4,424,96,34) -- v97: ultimo da sidebar
+S.settingsPage=create("Frame",frame,{Position=UDim2.fromOffset(162,52),Size=UDim2.fromOffset(318,614),BackgroundTransparency=1,Visible=false}) -- v111: altura p/ caber o switch AFK
+S.settingsTab=button(sidebar,"⚙ Configurações",7,424,128,34) -- v97: ultimo da sidebar
 S.settingsTab.TextSize=11
-S.adminPage=create("Frame",frame,{Position=UDim2.fromOffset(166,52),Size=UDim2.fromOffset(314,254),BackgroundTransparency=1,Visible=false})
-S.adminTab=button(sidebar,"Admin detection Esp",4,392,96,24) -- v97: logo acima das Configuracoes
+S.adminPage=create("Frame",frame,{Position=UDim2.fromOffset(162,52),Size=UDim2.fromOffset(318,254),BackgroundTransparency=1,Visible=false})
+S.adminTab=button(sidebar,"Admin detection Esp",7,392,128,24) -- v97: logo acima das Configuracoes
 S.adminTab.TextSize=9
 do
-    local easterPageRef=create("Frame",frame,{Name="EasterEggsPage",Position=UDim2.fromOffset(166,52),Size=UDim2.fromOffset(314,254),BackgroundTransparency=1,Visible=false})
-    local easterTabRef=button(sidebar,"🥚 Item Spawn",4,272,96,32) -- v97: sobe p/ nao ficar entre Admin e Configuracoes
+    local easterPageRef=create("Frame",frame,{Name="EasterEggsPage",Position=UDim2.fromOffset(162,52),Size=UDim2.fromOffset(318,254),BackgroundTransparency=1,Visible=false})
+    local easterTabRef=button(sidebar,"🥚 Item Spawn",7,272,128,32) -- v97: sobe p/ nao ficar entre Admin e Configuracoes
     easterTabRef.Name="EasterEggsTab"
     easterTabRef.TextSize=11
 end
@@ -1291,29 +1328,29 @@ task.spawn(function() -- v112: 1 click no centro da tela a cada 6 minutos enquan
 	end
 end)
 afkRefresh()
-S.aimPage=create("Frame",frame,{Position=UDim2.fromOffset(166,52),Size=UDim2.fromOffset(314,509),BackgroundTransparency=1,Visible=false})
+S.aimPage=create("Frame",frame,{Position=UDim2.fromOffset(162,52),Size=UDim2.fromOffset(318,509),BackgroundTransparency=1,Visible=false})
 do
-	local pincelPageRef=create("Frame",frame,{Name="AutoPincelPage",Position=UDim2.fromOffset(166,52),Size=UDim2.fromOffset(314,509),BackgroundTransparency=1,Visible=false})
-	local pincelTabRef=button(sidebar,"🖌 Auto Pincel - Tool",4,232,96,34)
+	local pincelPageRef=create("Frame",frame,{Name="AutoPincelPage",Position=UDim2.fromOffset(162,52),Size=UDim2.fromOffset(318,509),BackgroundTransparency=1,Visible=false})
+	local pincelTabRef=button(sidebar,"🖌 Auto Pincel - Tool",7,232,128,34)
 	pincelTabRef.Name="AutoPincelTab"
 	pincelTabRef.TextSize=11
 end
 do
-	local poolPageRef=create("Frame",frame,{Name="PoolPage",Position=UDim2.fromOffset(166,52),Size=UDim2.fromOffset(314,509),BackgroundTransparency=1,Visible=false})
-	local poolTabRef=button(sidebar,"🎱 Sinuca",4,112,96,34)
+	local poolPageRef=create("Frame",frame,{Name="PoolPage",Position=UDim2.fromOffset(162,52),Size=UDim2.fromOffset(318,509),BackgroundTransparency=1,Visible=false})
+	local poolTabRef=button(sidebar,"🎱 Sinuca",7,112,128,34)
 	poolTabRef.Name="PoolTab"
 	poolTabRef.TextSize=11
 end
 do
 	local okFarmTab, errFarmTab = pcall(function() -- v40 resiliente: se falhar, o hub carrega o resto e o warn mostra a linha
-		local farmPageRef=create("Frame",frame,{Name="FarmPage",Position=UDim2.fromOffset(166,52),Size=UDim2.fromOffset(314,254),BackgroundTransparency=1,Visible=false})
-		local farmTabRef=button(sidebar,"Farms",4,312,96,32) -- v97: aba renomeada e reposicionada (acima do Aim Lock)
+		local farmPageRef=create("Frame",frame,{Name="FarmPage",Position=UDim2.fromOffset(162,52),Size=UDim2.fromOffset(318,254),BackgroundTransparency=1,Visible=false})
+		local farmTabRef=button(sidebar,"Farms",7,312,128,32) -- v97: aba renomeada e reposicionada (acima do Aim Lock)
 		farmTabRef.Name="FarmTab"
 		farmTabRef.TextSize=11
 	end)
 	if not okFarmTab then warn("[FarmOvo] erro criando aba farm: " .. tostring(errFarmTab)) end
 end
-local aimTab=button(sidebar,"Aim Lock",4,352,96,34) -- v97: abaixo do Farms
+local aimTab=button(sidebar,"Aim Lock",7,352,128,34) -- v97: abaixo do Farms
 do
 	local escalaOrig = {}
 local function registrarOrigens(pg)
@@ -1326,11 +1363,10 @@ end
 env.PhantomEscalaHub = function()
 	local W = frame.Size.X.Offset
 	local H = frame.Size.Y.Offset
-	local sidebarW = math.clamp(W * 104 / 490, 88, 220) -- v128: sublista (trilho soma 40)
-	local pageX = math.max(12, (W - 314) / 2) -- v130: conteudo centrado (dock embaixo, sem sidebar)
+	local sidebarW = math.clamp(W * 142 / 490, 110, 260)
+	local pageX = sidebarW + 20
 	local pageW = math.max(240, W - pageX - 10)
 	sidebar.Size = UDim2.fromOffset(sidebarW, math.max(120, H - 96))
-	if railFrame then railFrame.Size = UDim2.fromOffset(40, math.max(120, H - 96)); railScroll.Size = UDim2.fromOffset(40, math.max(120, H - 96)) end -- v128
 	local paginas = { S.page, S.hubPage, S.birdPage, S.snakePage, S.settingsPage, S.aimPage, S.adminPage, frame:FindFirstChild("AutoPincelPage"), frame:FindFirstChild("PoolPage"), frame:FindFirstChild("EasterEggsPage"), frame:FindFirstChild("WelcomePage"), frame:FindFirstChild("FarmPage") }
 	for _, pg in ipairs(paginas) do
 		if pg then
@@ -1365,7 +1401,7 @@ end
 end
 
 do
-    local welcomePageRef=create("Frame",frame,{Name="WelcomePage",Position=UDim2.fromOffset(166,52),Size=UDim2.fromOffset(314,254),BackgroundTransparency=1,Visible=false})
+    local welcomePageRef=create("Frame",frame,{Name="WelcomePage",Position=UDim2.fromOffset(162,52),Size=UDim2.fromOffset(318,254),BackgroundTransparency=1,Visible=false})
     env.PhantomWelcomeIntro = true
 end
 local function selectTab(which)
@@ -1395,7 +1431,7 @@ local function selectTab(which)
     activeHeight=(which==3 or which==7 or which==8) and 605 or (which==6 and 652 or (which==2 and 545 or (which==1 and 427 or 390)))
     local vpHub = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
     local ehTouch = UIS.TouchEnabled
-    local largHub = math.max(ehTouch and 260 or 300, math.min(frame:GetAttribute("HubWidth") or 640, vpHub.X * (ehTouch and 0.72 or 0.94)))
+    local largHub = math.max(ehTouch and 260 or 300, math.min(frame:GetAttribute("HubWidth") or 490, vpHub.X * (ehTouch and 0.72 or 0.94)))
     local altHub = math.clamp(math.min(activeHeight, vpHub.Y * (ehTouch and 0.72 or 0.92)), ehTouch and 240 or 280, activeHeight)
     local tamAnt = frame.Size
     local estavaCentrada = frame.Position.X.Offset == -tamAnt.X.Offset / 2 and frame.Position.Y.Offset == -tamAnt.Y.Offset / 2
@@ -1403,8 +1439,7 @@ local function selectTab(which)
     if estavaCentrada then
         frame.Position = UDim2.new(frame.Position.X.Scale, -largHub / 2, frame.Position.Y.Scale, -altHub / 2)
     end
-    sidebar.Size=UDim2.fromOffset(104,activeHeight-96) -- v128
-    if dockBar then dockBar.Position=UDim2.fromOffset(math.max(8,(largHub-560)/2),activeHeight-76) end -- v132: dock flutuante centrado embaixo
+    sidebar.Size=UDim2.fromOffset(142,activeHeight-96)
     hubFooter.Position=UDim2.fromOffset(16,activeHeight-32)
     hubCredit.Position=UDim2.fromOffset(frame.Size.X.Offset-70,activeHeight-32)
     for i,btn in ipairs({S.tab,S.velhaTab,poolTab,S.birdTab,S.snakeTab,S.settingsTab,pincelTab,aimTab}) do
@@ -1417,7 +1452,7 @@ local function selectTab(which)
     if env.PhantomEscalaHub then env.PhantomEscalaHub() end
     if env.PhantomWelcomeIntro then
         sidebar.Visible = false
-        if welcomePage then welcomePage.Position = UDim2.fromOffset(math.floor((frame.Size.X.Offset - 314) / 2), 52) end -- v129: corrigido (comentario quebrava a chamada)
+        if welcomePage then welcomePage.Position = UDim2.fromOffset(math.floor((frame.Size.X.Offset - 318) / 2), 52) end
     end
 end
 connect(S.tab.Activated,function() selectTab(1) end)
@@ -1430,29 +1465,7 @@ connect(aimTab.Activated,function() selectTab(8) end)
 connect(S.adminTab.Activated,function() selectTab(9) end)
 connect(sidebar:FindFirstChild("PoolTab").Activated,function() selectTab(3) end)
 connect(sidebar:FindFirstChild("EasterEggsTab").Activated,function() selectTab(10) end)
-do local farmTabBtn = sidebar:FindFirstChild("FarmTab"); if farmTabBtn then connect(farmTabBtn.Activated,function() selectTab(12) end) end end -- v131: fecha o do (fechamento estava no fim do bloco do trilho removido)
-dockBar = create("Frame",frame,{Name="BottomDock",Position=UDim2.fromOffset(40,318),Size=UDim2.fromOffset(560,64),BackgroundColor3=Color3.fromRGB(22,26,36),BackgroundTransparency=0.15,BorderSizePixel=0}) -- v134: dock flutuante centrado (mockup)
-round(dockBar,20) -- v134: pill arredondada
-local dockTabs = {{idx=1,ic="🏀",lb="Queimada"},{idx=2,ic="❌",lb="Velha"},{idx=3,ic="🎱",lb="Sinuca"},{idx=4,ic="🐤",lb="Bird"},{idx=5,ic="🐍",lb="Snake"},{idx=7,ic="🖌",lb="Pincel"},{idx=10,ic="🥚",lb="Spawn"},{idx=12,ic="🍳",lb="Farms"},{idx=8,ic="🎯",lb="Aim"},{idx=9,ic="🛡",lb="Admin"},{idx=6,ic="⚙",lb="Config"}} -- v130
-for iD, defD in ipairs(dockTabs) do
-local db = button(dockBar, defD.ic, 5 + (iD - 1) * 50, 3, 44, 32)
-db.TextSize = 20 -- v134: icone maior igual mockup
-db.Name = "DockTab" .. defD.idx
-dockBtns[defD.idx] = db
-create("TextLabel",db,{Position=UDim2.fromOffset(-2,34),Size=UDim2.fromOffset(44,12),BackgroundTransparency=1,Text=defD.lb,TextSize=9,TextColor3=white,Font=Enum.Font.GothamMedium}) -- v130
-connect(db.Activated, function() selectTab(defD.idx) end)
-end
-if hubFooter then hubFooter.Visible = false end -- v130: dock ocupa o rodape
-if hubCredit then hubCredit.Visible = false end -- v130
-connect(RunService.RenderStepped, function() -- v130: destaque do dock pela aba atual; some no welcome (11)
-local cur = env.PhantomCurrentTab or 0
-local querVisivel = cur ~= 11
-if dockBar.Visible ~= querVisivel then dockBar.Visible = querVisivel end
-for idxD, db in pairs(dockBtns) do
-local want = (idxD == cur) and Color3.fromRGB(124,58,237) or Color3.fromRGB(30,30,40)
-if db.BackgroundColor3 ~= want then db.BackgroundColor3 = want end
-end
-end)
+do local farmTabBtn = sidebar:FindFirstChild("FarmTab"); if farmTabBtn then connect(farmTabBtn.Activated,function() selectTab(12) end) end end -- v40 resiliente
 selectTab(1)
 selectTab(11)
 S.gui = gui
@@ -10077,7 +10090,7 @@ connect(btnComecar.Activated, function()
     local estavaEscondida = not sidebar.Visible
     env.PhantomWelcomeIntro = false
     if estavaEscondida then
-        -- v130: sidebar antiga nao volta (navegacao e o dock inferior)
+        sidebar.Visible = true
         sidebar.Position = UDim2.fromOffset(-142, 52)
         TweenService:Create(sidebar, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Position = UDim2.fromOffset(10, 52)}):Play()
     end
