@@ -4116,7 +4116,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v136)
+-- PHANTOM HUB V1.0 (Testes v137)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -4132,7 +4132,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v136",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v137",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -5505,18 +5505,18 @@ selectTab(1)
 selectTab(11)
 -- v136 (Testes): janela Splix por cima (GUI antiga oculta de fallback)
 gui.Enabled = false
-local SplixWindow = SplixLib:New({Name = "Phantom Hub", Accent = Color3.fromRGB(124,58,237)})
+local SplixWindow = SplixLib:New({Name = "Phantom Hub", Size = Vector2.new(820,560), Accent = Color3.fromRGB(124,58,237)}) -- v137: janela larga p/ caber as 11 abas
 local spQueimada = SplixWindow:Page({Name = "Queimada"})
 local spVelha = SplixWindow:Page({Name = "Velha"})
 local spSinuca = SplixWindow:Page({Name = "Sinuca"})
 local spBird = SplixWindow:Page({Name = "Bird"})
 local spSnake = SplixWindow:Page({Name = "Snake"})
 local spPincel = SplixWindow:Page({Name = "Pincel"})
-local spSpawn = SplixWindow:Page({Name = "Item Spawn"})
+local spSpawn = SplixWindow:Page({Name = "Spawn"}) -- v137: nome curto
 local spFarms = SplixWindow:Page({Name = "Farms"})
-local spAim = SplixWindow:Page({Name = "Aim Lock"})
+local spAim = SplixWindow:Page({Name = "Aim"}) -- v137: nome curto
 local spAdmin = SplixWindow:Page({Name = "Admin"})
-local spConfig = SplixWindow:Page({Name = "Configurações"})
+local spConfig = SplixWindow:Page({Name = "Config"}) -- v137: nome curto
 env.PhantomSplixFarms = spFarms:Section({Name = "Main", Side = "Left"})
 local function abrirGuiAntiga() gui.Enabled = true; if SplixWindow.Fade then pcall(function() SplixWindow:Fade() end) end end -- v136
 local secQueimada = spQueimada:Section({Name = "Auto Grab", Side = "Left"})
@@ -5540,7 +5540,7 @@ secQueimada:Toggle({Name = "Devolver pro Arremessador", Default = false, Callbac
 	env.PhantomThrowBack = state
 	if env.PhantomThrowBackSwitch then env.PhantomThrowBackSwitch(state) end
 end})
-secQueimada:Slider({Name = "Antecipação", Minimum = 100, Maximum = 800, Default = 400, Decimals = 0, Callback = function(v)
+secQueimada:Slider({Name = "Antecipação", Minimum = 100, Maximum = 800, Default = 400, Decimals = 1, Suffix = " ms", Callback = function(v) -- v137: Decimals=1 (0 virava nan)
 	S.anticipation = math.clamp(v / 1000, 0.1, 0.8)
 	if S.timing then S.timing.Text = string.format("%d ms", math.round(S.anticipation * 1000)) end
 end})
@@ -5552,7 +5552,12 @@ secConfig:Button({Name = "SELF DESTRUCT", Callback = function()
 	if SplixWindow.Unload then pcall(function() SplixWindow:Unload() end) end
 end})
 secConfig:Button({Name = "Abrir GUI antiga (CFG completa)", Callback = function() abrirGuiAntiga() end}) -- v136
-local paginasPendentes = {spVelha, spSinuca, spBird, spSnake, spPincel, spSpawn, spAim, spAdmin}
+env.PhantomSplixBird = spBird:Section({Name = "Main", Side = "Left"}) -- v137
+env.PhantomSplixSnake = spSnake:Section({Name = "Main", Side = "Left"}) -- v137
+env.PhantomSplixPool = spSinuca:Section({Name = "Main", Side = "Left"}) -- v137
+env.PhantomSplixAdmin = spAdmin:Section({Name = "Main", Side = "Left"}) -- v137
+env.PhantomSplixPincel = spPincel:Section({Name = "Main", Side = "Left"}) -- v137
+local paginasPendentes = {spVelha, spSpawn, spAim} -- v137: resto ainda placeholder
 for _, pgPendente in ipairs(paginasPendentes) do
 local secPend = pgPendente:Section({Name = "Main", Side = "Left"})
 secPend:Label({Name = "Controles migrando para esta UI.", Middle = true})
@@ -7122,9 +7127,7 @@ create("UIGradient", create("Frame", S.birdPage, {Position = UDim2.fromOffset(48
 local version=label(S.birdPage,"Pronto para jogar",8,60,302,24,12,muted)
 version.TextXAlignment=Enum.TextXAlignment.Center
 version.Font=Enum.Font.GothamBold
-local toggle=button(S.birdPage,"AUTO PLAY: OFF",8,94,302,36)
-toggle.BackgroundColor3=Color3.fromRGB(155,45,55)
-create("UIStroke",toggle,{Color=purple,Thickness=1})
+local toggle -- v137: conteudo Splix criado no handler abaixo
 label(S.birdPage,"Inicie a partida no telefone do jogo.",8,144,302,24,12,muted).TextXAlignment=Enum.TextXAlignment.Center
 
 -- VALIDAR ESTADO
@@ -7507,28 +7510,29 @@ end
 
 -- ATIVAR / DESATIVAR
 
-toggle.MouseButton1Click:Connect(function()
-    if enabled then
-        enabled = false
-        runner = nil
-        lastTick = -1
-
-        setStatus("OFF")
-        return
-    end
-
-    if type(getgc) ~= "function" then
-        setStatus("ERROR")
-        return
-    end
-
-    enabled = true
-    runner = nil
-    lastTick = -1
-    lastSearch = -math.huge
-
-    setStatus("WAITING")
-end)
+local birdTrocando = false -- v137: guarda do Set(false) no erro getgc
+toggle = env.PhantomSplixBird:Toggle({Name = "AUTO PLAY", Default = false, Callback = function(state) -- v137 Splix
+	enabled = state
+	if birdTrocando then return end
+	if not state then
+		runner = nil
+		lastTick = -1
+		setStatus("OFF")
+		return
+	end
+	if type(getgc) ~= "function" then
+		birdTrocando = true
+		toggle:Set(false)
+		birdTrocando = false
+		enabled = false
+		setStatus("ERROR")
+		return
+	end
+	runner = nil
+	lastTick = -1
+	lastSearch = -math.huge
+	setStatus("WAITING")
+end})
 
 -- LOOP PRINCIPAL
 
@@ -7999,8 +8003,8 @@ local sizeLabel=label(S.snakePage,"Tamanho: 3",8,100,302,22,12,gray)
 sizeLabel.TextXAlignment=Enum.TextXAlignment.Center
 local status=label(S.snakePage,"Desativado",8,130,302,22,12,gray)
 status.TextXAlignment=Enum.TextXAlignment.Center
-local button=button(S.snakePage,"AUTO SNAKE  •  OFF",8,170,302,38)
-create("UIStroke",button,{Color=purple,Thickness=1})
+local button -- v137: conteudo Splix criado no handler abaixo
+-- v137: UIStroke antigo removido (Splix desenha o toggle)
 label(S.snakePage,"Snake",8,0,302,25,19,purple).TextXAlignment=Enum.TextXAlignment.Center
 label(S.snakePage,"📱 Minigame do telefone",8,27,302,20,11,purple).TextXAlignment=Enum.TextXAlignment.Center
 create("UIGradient", create("Frame", S.snakePage, {Position = UDim2.fromOffset(48, 52), Size = UDim2.fromOffset(222, 2), BackgroundColor3 = white, BorderSizePixel = 0}), {Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 105, 180)), ColorSequenceKeypoint.new(0.5, purple), ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 200, 255))})})
@@ -8012,26 +8016,17 @@ local function setStatus(text, color)
     status.TextColor3 = color or green
 end
 
-button.Activated:Connect(function()
-    enabled = not enabled
-    lastHead = nil
-
-    button.Text = enabled
-        and "AUTO SNAKE  •  ON"
-        or "AUTO SNAKE  •  OFF"
-
-    button.BackgroundColor3 = enabled
-        and Color3.fromRGB(30, 115, 75)
-        or Color3.fromRGB(40, 42, 52)
-
-    if enabled then
-        runner = nil
-        lastSearch = 0
-        setStatus("Localizando Snake...", gray)
-    else
-        setStatus("Desativado", gray)
-    end
-end)
+button = env.PhantomSplixSnake:Toggle({Name = "AUTO SNAKE", Default = false, Callback = function(state) -- v137 Splix
+	enabled = state
+	lastHead = nil
+	if state then
+		runner = nil
+		lastSearch = 0
+		setStatus("Localizando Snake...", gray)
+	else
+		setStatus("Desativado", gray)
+	end
+end})
 
 -- Execução automática
 
@@ -11015,8 +11010,7 @@ do
     label(S.adminPage, "Admin Detection Esp", 8, 0, 302, 25, 19, white)
     label(S.adminPage, "Mush Studio • Grupo 34157675", 8, 27, 302, 20, 11, purple)
 
-    local adminToggleBtn = button(S.adminPage, "Esp Admin — OFF", 8, 56, 302, 38)
-    adminToggleBtn.BackgroundColor3 = Color3.fromRGB(30, 30, 36)
+    local adminToggleBtn -- v137: conteudo Splix criado no handler abaixo
 
     local adminStatusLabel = label(S.adminPage, "Procurando staff...", 8, 104, 302, 22, 12, muted)
     local adminInfoLabel = label(S.adminPage, "Chams + nome + cargo com a cor de cada função. Member e Guest ficam de fora.", 8, 132, 302, 40, 11, muted)
@@ -11482,9 +11476,8 @@ do
         updateAdminStatus()
     end
 
-    adminConnect(adminToggleBtn.Activated, function()
-        SetESPEnabled(not Settings.ESPEnabled)
-    end)
+    adminToggleBtn = env.PhantomSplixAdmin:Toggle({Name = "Esp Admin", Default = false, Callback = function(state) SetESPEnabled(state) end}) -- v137 Splix
+
     UpdateButton()
 
     -- =========================================================
@@ -12217,12 +12210,8 @@ end
 local cardControle = create("Frame", pincelPage, {Position = UDim2.fromOffset(8, 48), Size = UDim2.fromOffset(302, 80), BackgroundColor3 = Color3.fromRGB(22, 22, 30), BorderSizePixel = 0})
 round(cardControle, 8)
 create("UIStroke", cardControle, {Color = purple, Thickness = 1})
-autoBrushBotao = button(pincelPage, "AUTO PINCEL - OFF", 8, 52, 302, 32)
-autoBrushBotao.BackgroundColor3 = Color3.fromRGB(70, 30, 42)
-create("UIStroke", autoBrushBotao, {Color = purple, Thickness = 1})
-connect(autoBrushBotao.Activated, function()
-	setAutoBrush(not autoLigado)
-end)
+autoBrushBotao = env.PhantomSplixPincel:Toggle({Name = "AUTO PINCEL", Default = false, Callback = function(state) setAutoBrush(state) end}) -- v137 Splix
+-- v137: handler antigo removido (Toggle Splix acima)
 
 local bindKey = Enum.KeyCode.V
 local bindModeToggle = true
@@ -12325,90 +12314,13 @@ connect(predictModeBotao.Activated, function()
 	predictModeBotao.Text = predictManualMode and "Predict Mode: Manual" or "Predict Mode: Auto-detect"
 end)
 
-local function criarSliderPincel(texto, y, minV, maxV, inicial, sufixo, cor, callback)
-	local lbl = label(pincelPage, texto .. ": " .. inicial .. sufixo, 8, y, 302, 20, 12, muted)
-	local fr = create("Frame", pincelPage, {
-		Position = UDim2.fromOffset(8, y + 24),
-		Size = UDim2.fromOffset(302, 18),
-		BackgroundColor3 = Color3.fromRGB(60, 60, 60),
-		BorderSizePixel = 0,
-		Active = true
-	})
-	round(fr, 5)
-	create("UIStroke", fr, {Color = purple, Thickness = 1})
-	local escalaIni = (inicial - minV) / (maxV - minV)
-	local fill = create("Frame", fr, {
-		Size = UDim2.fromScale(escalaIni, 1),
-		BackgroundColor3 = cor,
-		BorderSizePixel = 0
-	})
-	round(fill, 5)
-	local knob = create("Frame", fr, {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(escalaIni, 0.5),
-		Size = UDim2.fromOffset(13, 13),
-		BackgroundColor3 = white,
-		BorderSizePixel = 0,
-		ZIndex = 5
-	})
-	round(knob, 20)
-	local hitbox = create("TextButton", fr, {
-		Position = UDim2.fromOffset(0, -6),
-		Size = UDim2.new(1, 0, 0, 30),
-		BackgroundTransparency = 1,
-		Text = "",
-		AutoButtonColor = false,
-		ZIndex = 6
-	})
-	local arrastando = false
-	local ultimoPointerX = nil
-	local pointerTouch = false
-	local function atualizar(mouseX)
-		local escala = math.clamp((mouseX - fr.AbsolutePosition.X) / fr.AbsoluteSize.X, 0, 1)
-		local valor = math.floor(minV + escala * (maxV - minV) + 0.5)
-		fill.Size = UDim2.fromScale(escala, 1)
-		knob.Position = UDim2.fromScale(escala, 0.5)
-		lbl.Text = texto .. ": " .. valor .. sufixo
-		callback(valor)
-	end
-	connect(hitbox.InputBegan, function(input)
-		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-			arrastando = true
-			pointerTouch = input.UserInputType == Enum.UserInputType.Touch
-			ultimoPointerX = input.Position.X
-			atualizar(input.Position.X)
-		end
-	end)
-	connect(UIS.InputChanged, function(input)
-		if arrastando and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-			if input.UserInputType == Enum.UserInputType.MouseMovement and not UIS:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) then
-				arrastando = false
-				return
-			end
-			ultimoPointerX = input.Position.X
-			atualizar(input.Position.X)
-		end
-	end)
-	connect(RunService.RenderStepped, function()
-		if not arrastando then return end
-		local mx = pointerTouch and ultimoPointerX or UIS:GetMouseLocation().X
-		if mx then atualizar(mx) end
-	end)
-	connect(UIS.InputEnded, function(input)
-		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-			if arrastando then atualizar(input.Position.X) end
-			arrastando = false
-		end
-	end)
+local function criarSliderPincel(texto, y, minV, maxV, inicial, sufixo, cor, callback) -- v137: slider via Splix (mesma assinatura/updater)
+	local conteudo = env.PhantomSplixPincel:Slider({Name = texto, Minimum = minV, Maximum = maxV, Default = inicial, Decimals = 1, Suffix = sufixo, Callback = function(v) callback(v) end})
 	callback(inicial)
 	return function(valor)
-		local escalaU = math.clamp((valor - minV) / (maxV - minV), 0, 1)
-		fill.Size = UDim2.fromScale(escalaU, 1)
-		knob.Position = UDim2.fromScale(escalaU, 0.5)
-		lbl.Text = texto .. ": " .. valor .. sufixo
+		if conteudo and conteudo.Set then pcall(function() conteudo:Set(valor) end) end
 	end
 end
-
 local atualizarSliderRange = criarSliderPincel("Range", 312, 10, 50, 25, "", purple, function(v)
 	rangeValue = v
 	atualizarTamanhoAnel()
@@ -13545,23 +13457,8 @@ round(statusCard, 8)
 create("UIStroke", statusCard, {Color = purple, Thickness = 1})
 local statusLabel = label(statusCard, "Mesa: -", 10, 9, 282, 20, 13, white)
 statusLabel.TextXAlignment = Enum.TextXAlignment.Center
-local btnEnabled = button(poolPage, "Sinuca: ON", 8, 80, 302, 38)
-btnEnabled.BackgroundColor3 = Color3.fromRGB(25, 100, 65)
-create("UIStroke", btnEnabled, {Color = purple, Thickness = 1})
-connect(btnEnabled.Activated, function()
-	CONFIG.Enabled = not CONFIG.Enabled
-	btnEnabled.Text = CONFIG.Enabled and "Sinuca: ON" or "Sinuca: OFF"
-	btnEnabled.BackgroundColor3 = CONFIG.Enabled and Color3.fromRGB(25, 100, 65) or Color3.fromRGB(70, 30, 42)
-	if not CONFIG.Enabled then esconderTudo() end
-end)
-local btnObjeto = button(poolPage, "Object Ball: ON", 8, 124, 302, 38)
-btnObjeto.BackgroundColor3 = Color3.fromRGB(25, 100, 65)
-create("UIStroke", btnObjeto, {Color = purple, Thickness = 1})
-connect(btnObjeto.Activated, function()
-	CONFIG.ShowObject = not CONFIG.ShowObject
-	btnObjeto.Text = CONFIG.ShowObject and "Object Ball: ON" or "Object Ball: OFF"
-	btnObjeto.BackgroundColor3 = CONFIG.ShowObject and Color3.fromRGB(25, 100, 65) or Color3.fromRGB(70, 30, 42)
-end)
+local btnEnabled = env.PhantomSplixPool:Toggle({Name = "Sinuca", Default = true, Callback = function(state) CONFIG.Enabled = state; if not state then esconderTudo() end end}) -- v137 Splix
+local btnObjeto = env.PhantomSplixPool:Toggle({Name = "Object Ball", Default = true, Callback = function(state) CONFIG.ShowObject = state end}) -- v137 Splix
 local hintPool1 = label(poolPage, "Linha so na mira (guia real do jogo estendida ate a cacapa).", 8, 170, 302, 34, 11, muted)
 hintPool1.TextXAlignment = Enum.TextXAlignment.Center
 hintPool1.TextWrapped = true
@@ -13703,14 +13600,12 @@ env.PhantomPoolConfig = {
 		if type(cfg) ~= "table" then return end
 		if type(cfg.Enabled) == "boolean" then
 			CONFIG.Enabled = cfg.Enabled
-			btnEnabled.Text = CONFIG.Enabled and "Sinuca: ON" or "Sinuca: OFF"
-			btnEnabled.BackgroundColor3 = CONFIG.Enabled and Color3.fromRGB(25, 100, 65) or Color3.fromRGB(70, 30, 42)
+			if btnEnabled then pcall(function() btnEnabled:Set(CONFIG.Enabled) end) end -- v137: sincroniza toggle Splix
 			if not CONFIG.Enabled then esconderTudo() end
 		end
 		if type(cfg.ShowObject) == "boolean" then
 			CONFIG.ShowObject = cfg.ShowObject
-			btnObjeto.Text = CONFIG.ShowObject and "Object Ball: ON" or "Object Ball: OFF"
-			btnObjeto.BackgroundColor3 = CONFIG.ShowObject and Color3.fromRGB(25, 100, 65) or Color3.fromRGB(70, 30, 42)
+			if btnObjeto then pcall(function() btnObjeto:Set(CONFIG.ShowObject) end) end -- v137: sincroniza toggle Splix
 		end
 	end,
 }
