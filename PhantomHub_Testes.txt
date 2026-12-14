@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v130)
+-- PHANTOM HUB V1.0 (Testes v131)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v130",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v131",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -1469,7 +1469,7 @@ connect(aimTab.Activated,function() selectTab(8) end)
 connect(S.adminTab.Activated,function() selectTab(9) end)
 connect(sidebar:FindFirstChild("PoolTab").Activated,function() selectTab(3) end)
 connect(sidebar:FindFirstChild("EasterEggsTab").Activated,function() selectTab(10) end)
-do local farmTabBtn = sidebar:FindFirstChild("FarmTab"); if farmTabBtn then connect(farmTabBtn.Activated,function() selectTab(12) end) end
+do local farmTabBtn = sidebar:FindFirstChild("FarmTab"); if farmTabBtn then connect(farmTabBtn.Activated,function() selectTab(12) end) end end -- v131: fecha o do (fechamento estava no fim do bloco do trilho removido)
 dockBar = create("Frame",frame,{Name="BottomDock",Position=UDim2.fromOffset(8,318),Size=UDim2.fromOffset(474,62),BackgroundColor3=Color3.fromRGB(22,26,36),BorderSizePixel=0}) -- v130 layout 3: dock inferior
 round(dockBar,14)
 local dockTabs = {{idx=1,ic="🏀",lb="Queimada"},{idx=2,ic="❌",lb="Velha"},{idx=3,ic="🎱",lb="Sinuca"},{idx=4,ic="🐤",lb="Bird"},{idx=5,ic="🐍",lb="Snake"},{idx=7,ic="🖌",lb="Pincel"},{idx=10,ic="🥚",lb="Spawn"},{idx=12,ic="🍳",lb="Farms"},{idx=8,ic="🎯",lb="Aim"},{idx=9,ic="🛡",lb="Admin"},{idx=6,ic="⚙",lb="Config"}} -- v130
