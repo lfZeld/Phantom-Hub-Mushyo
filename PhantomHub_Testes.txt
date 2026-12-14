@@ -81,7 +81,7 @@ local function executeParry()
     return success
 end
 
--- PHANTOM HUB V1.0 (Testes v128)
+-- PHANTOM HUB V1.0 (Testes v129)
 local gui = create("ScreenGui",player:WaitForChild("PlayerGui"),{
  Name="PhantomHub",ResetOnSpawn=false,DisplayOrder=100
 })
@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v128",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v129",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -334,7 +334,7 @@ local sidebar=create("ScrollingFrame",frame,{Position=UDim2.fromOffset(56,52),Si
 local railFrame, railScroll, railBtns = nil, nil, {} -- v128: trilho de icones (layout 2)
 round(sidebar,8)
 label(sidebar,"GAMES",4,5,96,22,11,muted) -- v128
-S.page=create("Frame",frame,{Position=UDim2.fromOffset(166,52),Size=UDim2.fromOffset(314, -- v128333),BackgroundTransparency=1})
+S.page=create("Frame",frame,{Position=UDim2.fromOffset(166,52),Size=UDim2.fromOffset(314,333),BackgroundTransparency=1})
 S.tab=button(sidebar,"🏀 Queimada",4,32,96,34)
 S.tab.BackgroundColor3=Color3.fromRGB(48,35,68)
 label(S.page,"Queimada",8,0,302,25,19,purple).TextXAlignment=Enum.TextXAlignment.Center
@@ -1254,27 +1254,27 @@ print("[YANG] Single Object Ring")
 print("[YANG] Red Ball Highlight")
 print("[YANG] Adaptive Ping")
 -- SEGUNDA ABA
-S.hubPage=create("Frame",frame,{Position=UDim2.fromOffset(166,52),Size=UDim2.fromOffset(314, -- v128449),BackgroundTransparency=1,Visible=false})
+S.hubPage=create("Frame",frame,{Position=UDim2.fromOffset(166,52),Size=UDim2.fromOffset(314,449),BackgroundTransparency=1,Visible=false})
 S.velhaTab=button(sidebar,"❌ Jogo da Velha",4,72,96,34)
-S.birdPage=create("Frame",frame,{Position=UDim2.fromOffset(166,52),Size=UDim2.fromOffset(314, -- v128254),BackgroundTransparency=1,Visible=false})
+S.birdPage=create("Frame",frame,{Position=UDim2.fromOffset(166,52),Size=UDim2.fromOffset(314,254),BackgroundTransparency=1,Visible=false})
 S.birdTab=button(sidebar,"🐤 Flappy Bird",4,152,96,34)
 S.birdTab.TextSize=11
 S.birdTab.TextXAlignment=Enum.TextXAlignment.Left
 create("UIPadding",S.birdTab,{PaddingLeft=UDim.new(0,5),PaddingRight=UDim.new(0,22)})
 label(sidebar,"📱",115,152,20,34,12,purple)
-S.snakePage=create("Frame",frame,{Position=UDim2.fromOffset(166,52),Size=UDim2.fromOffset(314, -- v128254),BackgroundTransparency=1,Visible=false})
+S.snakePage=create("Frame",frame,{Position=UDim2.fromOffset(166,52),Size=UDim2.fromOffset(314,254),BackgroundTransparency=1,Visible=false})
 S.snakeTab=button(sidebar,"🐍 Snake",4,192,96,34)
 S.snakeTab.TextXAlignment=Enum.TextXAlignment.Left
 create("UIPadding",S.snakeTab,{PaddingLeft=UDim.new(0,5)})
 label(sidebar,"📱",115,192,20,34,12,purple)
-S.settingsPage=create("Frame",frame,{Position=UDim2.fromOffset(166,52),Size=UDim2.fromOffset(314, -- v128614),BackgroundTransparency=1,Visible=false}) -- v111: altura p/ caber o switch AFK
+S.settingsPage=create("Frame",frame,{Position=UDim2.fromOffset(166,52),Size=UDim2.fromOffset(314,614),BackgroundTransparency=1,Visible=false}) -- v111: altura p/ caber o switch AFK
 S.settingsTab=button(sidebar,"⚙ Configurações",4,424,96,34) -- v97: ultimo da sidebar
 S.settingsTab.TextSize=11
-S.adminPage=create("Frame",frame,{Position=UDim2.fromOffset(166,52),Size=UDim2.fromOffset(314, -- v128254),BackgroundTransparency=1,Visible=false})
+S.adminPage=create("Frame",frame,{Position=UDim2.fromOffset(166,52),Size=UDim2.fromOffset(314,254),BackgroundTransparency=1,Visible=false})
 S.adminTab=button(sidebar,"Admin detection Esp",4,392,96,24) -- v97: logo acima das Configuracoes
 S.adminTab.TextSize=9
 do
-    local easterPageRef=create("Frame",frame,{Name="EasterEggsPage",Position=UDim2.fromOffset(166,52),Size=UDim2.fromOffset(314, -- v128254),BackgroundTransparency=1,Visible=false})
+    local easterPageRef=create("Frame",frame,{Name="EasterEggsPage",Position=UDim2.fromOffset(166,52),Size=UDim2.fromOffset(314,254),BackgroundTransparency=1,Visible=false})
     local easterTabRef=button(sidebar,"🥚 Item Spawn",4,272,96,32) -- v97: sobe p/ nao ficar entre Admin e Configuracoes
     easterTabRef.Name="EasterEggsTab"
     easterTabRef.TextSize=11
@@ -1329,22 +1329,22 @@ task.spawn(function() -- v112: 1 click no centro da tela a cada 6 minutos enquan
 	end
 end)
 afkRefresh()
-S.aimPage=create("Frame",frame,{Position=UDim2.fromOffset(166,52),Size=UDim2.fromOffset(314, -- v128509),BackgroundTransparency=1,Visible=false})
+S.aimPage=create("Frame",frame,{Position=UDim2.fromOffset(166,52),Size=UDim2.fromOffset(314,509),BackgroundTransparency=1,Visible=false})
 do
-	local pincelPageRef=create("Frame",frame,{Name="AutoPincelPage",Position=UDim2.fromOffset(166,52),Size=UDim2.fromOffset(314, -- v128509),BackgroundTransparency=1,Visible=false})
+	local pincelPageRef=create("Frame",frame,{Name="AutoPincelPage",Position=UDim2.fromOffset(166,52),Size=UDim2.fromOffset(314,509),BackgroundTransparency=1,Visible=false})
 	local pincelTabRef=button(sidebar,"🖌 Auto Pincel - Tool",4,232,96,34)
 	pincelTabRef.Name="AutoPincelTab"
 	pincelTabRef.TextSize=11
 end
 do
-	local poolPageRef=create("Frame",frame,{Name="PoolPage",Position=UDim2.fromOffset(166,52),Size=UDim2.fromOffset(314, -- v128509),BackgroundTransparency=1,Visible=false})
+	local poolPageRef=create("Frame",frame,{Name="PoolPage",Position=UDim2.fromOffset(166,52),Size=UDim2.fromOffset(314,509),BackgroundTransparency=1,Visible=false})
 	local poolTabRef=button(sidebar,"🎱 Sinuca",4,112,96,34)
 	poolTabRef.Name="PoolTab"
 	poolTabRef.TextSize=11
 end
 do
 	local okFarmTab, errFarmTab = pcall(function() -- v40 resiliente: se falhar, o hub carrega o resto e o warn mostra a linha
-		local farmPageRef=create("Frame",frame,{Name="FarmPage",Position=UDim2.fromOffset(166,52),Size=UDim2.fromOffset(314, -- v128254),BackgroundTransparency=1,Visible=false})
+		local farmPageRef=create("Frame",frame,{Name="FarmPage",Position=UDim2.fromOffset(166,52),Size=UDim2.fromOffset(314,254),BackgroundTransparency=1,Visible=false})
 		local farmTabRef=button(sidebar,"Farms",4,312,96,32) -- v97: aba renomeada e reposicionada (acima do Aim Lock)
 		farmTabRef.Name="FarmTab"
 		farmTabRef.TextSize=11
@@ -1403,7 +1403,7 @@ end
 end
 
 do
-    local welcomePageRef=create("Frame",frame,{Name="WelcomePage",Position=UDim2.fromOffset(166,52),Size=UDim2.fromOffset(314, -- v128254),BackgroundTransparency=1,Visible=false})
+    local welcomePageRef=create("Frame",frame,{Name="WelcomePage",Position=UDim2.fromOffset(166,52),Size=UDim2.fromOffset(314,254),BackgroundTransparency=1,Visible=false})
     env.PhantomWelcomeIntro = true
 end
 local function selectTab(which)
@@ -1454,7 +1454,7 @@ local function selectTab(which)
     if env.PhantomEscalaHub then env.PhantomEscalaHub() end
     if env.PhantomWelcomeIntro then
         sidebar.Visible = false
-        if welcomePage then welcomePage.Position = UDim2.fromOffset(math.floor((frame.Size.X.Offset - 314) / 2 -- v128), 52) end
+        if welcomePage then welcomePage.Position = UDim2.fromOffset(math.floor((frame.Size.X.Offset - 314) / 2), 52) end -- v129: corrigido (comentario quebrava a chamada)
     end
 end
 connect(S.tab.Activated,function() selectTab(1) end)
