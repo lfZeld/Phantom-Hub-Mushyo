@@ -97,7 +97,7 @@ local function button(parent,text,x,y,w,h)
  return btn
 end
 label(frame,"Phantom Hub",16,8,180,28,19,purple)
-label(frame,"V1.0 • Testes v151",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
+label(frame,"V1.0 • Testes v172",165,8,190,28,11,muted) -- versao testes: bumpar a cada patch
 local minimize=button(frame,"−",414,10,28,26)
 local close=button(frame,"×",448,10,28,26)
 local minimized=false
@@ -1217,6 +1217,10 @@ env.YangGrabCleanup = function()
     if destroyed then return end
     destroyed = true
     S.enabled = false
+    if env.PhantomAfkSwitch then pcall(env.PhantomAfkSwitch, false) end -- v161: Self Destruct desliga AFK
+    if env.PhantomAutoReconnectSwitch then pcall(env.PhantomAutoReconnectSwitch, false) end -- v161: desliga Auto Reconnect
+    if env.YangFarmCleanup then pcall(env.YangFarmCleanup) end -- v161: farms param junto
+    if env.YangAdminCleanup then pcall(env.YangAdminCleanup) end -- v161: ESP admin desliga junto
     if activeTween then activeTween:Cancel() end
     if env.PhantomSpreadCleanup then pcall(env.PhantomSpreadCleanup) end
     if env.YangAimCleanup then pcall(env.YangAimCleanup) end
@@ -1299,34 +1303,96 @@ label(S.settingsPage,"O botão ☯ também abre o menu.",8,102,302,18,12,muted).
 local unload=button(S.settingsPage,"SELF DESTRUCT",8,128,302,36) -- v146: altura padrao 36, juntinho
 unload.BackgroundColor3=Color3.fromRGB(100,35,48)
 label(S.settingsPage,"Remove o HUB e desativa todos os módulos.",8,168,302,18,11,muted).TextXAlignment=Enum.TextXAlignment.Center -- v146: logo abaixo do SELF DESTRUCT -- v113: desceu p/ caber AFK
-connect(unload.Activated,function() if env.PhantomConfigSave then pcall(env.PhantomConfigSave,"self destruct") end; if env.YangGrabCleanup then env.YangGrabCleanup() end end)
-local afkBtn = button(S.settingsPage,"AFK CLICK (6 MIN): OFF",8,194,302,36) -- v146: altura padrao 36 (era 24, fininho) -- v113 (Testes): embaixo do SELF DESTRUCT (pedido do usuario)
+connect(unload.Activated,function() if env.PhantomConfigSave then pcall(env.PhantomConfigSave,"self destruct") end; if env.PhantomAfkSwitch then pcall(env.PhantomAfkSwitch,false) end; if env.PhantomAutoReconnectSwitch then pcall(env.PhantomAutoReconnectSwitch,false) end; if env.YangFarmCleanup then pcall(env.YangFarmCleanup) end; if env.YangAdminCleanup then pcall(env.YangAdminCleanup) end; if env.YangGrabCleanup then pcall(env.YangGrabCleanup) end; if gui then pcall(function() gui:Destroy() end) end end) -- v161: unload completo + destroi a GUI
+local afkBtn = button(S.settingsPage,"Anti-AFk",8,194,302,36) -- v154: nome simples -- v153: metodo Infinite Yield (Idled) -- v146: altura padrao 36 (era 24, fininho) -- v113 (Testes): embaixo do SELF DESTRUCT (pedido do usuario)
 afkBtn.BackgroundColor3=Color3.fromRGB(155,45,55)
 create("UIStroke",afkBtn,{Color=purple,Thickness=1})
 local function afkRefresh()
 	local on = env.PhantomAfkOn == true
-	afkBtn.Text = on and "AFK CLICK (6 MIN): ON" or "AFK CLICK (6 MIN): OFF"
+	afkBtn.Text = "Anti-AFk" -- v154: nome simples (cor mostra o estado)
 	afkBtn.BackgroundColor3 = on and Color3.fromRGB(35,150,95) or Color3.fromRGB(155,45,55)
 end
-env.PhantomAfkSwitch = function(state) env.PhantomAfkOn = state == true; afkRefresh() end -- v112: aplicar(cfg) usa isto
+local antiAfkCon = nil -- v153: AFK estilo Infinite Yield (evento Idled)
+local function afkDesligarConexoesJogo()
+    if type(getconnections) == "function" then
+        for _, c in ipairs(getconnections(player.Idled)) do
+            pcall(function() c:Disable() end)
+            pcall(function() c:Disconnect() end)
+        end
+    end
+end
+local function afkLigar()
+    afkDesligarConexoesJogo()
+    if antiAfkCon then
+        pcall(function() antiAfkCon:Disconnect() end)
+        antiAfkCon = nil
+    end
+    antiAfkCon = player.Idled:Connect(function()
+        pcall(function()
+            local VirtualInputManager = Instance.new("VirtualInputManager")
+            VirtualInputManager:SendMouseButtonEvent(0, 0, 0, true, game, 0)
+            VirtualInputManager:SendMouseButtonEvent(0, 0, 0, false, game, 0)
+            VirtualInputManager:Destroy()
+        end)
+    end)
+end
+env.PhantomAfkSwitch = function(state) -- v153: aplicar(cfg) usa isto (metodo Infinite Yield)
+    env.PhantomAfkOn = state == true
+    if env.PhantomAfkOn then
+        afkLigar()
+    elseif antiAfkCon then
+        pcall(function() antiAfkCon:Disconnect() end)
+        antiAfkCon = nil
+    end
+    afkRefresh()
+end
 connect(afkBtn.Activated, function() env.PhantomAfkSwitch(not (env.PhantomAfkOn == true)) end)
-task.spawn(function() -- v112: 1 click no centro da tela a cada 6 minutos enquanto ligado
-	while true do
-		task.wait(360)
-		if env.PhantomAfkOn then
-			pcall(function()
-				local vu = game:GetService("VirtualUser")
-				local cam = workspace.CurrentCamera
-				local vp = cam and cam.ViewportSize
-				local cx = vp and vp.X / 2 or 0
-				local cy = vp and vp.Y / 2 or 0
-				vu:SendMouseButtonEvent(cx, cy, 0, true, game, 0)
-				task.wait(0.08)
-				vu:SendMouseButtonEvent(cx, cy, 0, false, game, 0)
-			end)
-		end
-	end
-end)
+local autoRecBtn = button(S.settingsPage, "Auto Reconnect", 8, 236, 302, 36) -- v155: logo abaixo do Anti-AFk
+autoRecBtn.BackgroundColor3 = Color3.fromRGB(155,45,55)
+create("UIStroke", autoRecBtn, {Color=purple, Thickness=1})
+local autoRecCon = nil
+local autoRecTentando = false
+local function autoRecRefresh()
+    local on = env.PhantomAutoReconnectOn == true
+    autoRecBtn.Text = on and "Auto Reconnect: ON" or "Auto Reconnect: OFF"
+    autoRecBtn.BackgroundColor3 = on and Color3.fromRGB(35,150,95) or Color3.fromRGB(155,45,55)
+end
+local function autoRecRejoin() -- v155: igual ao rejoin do Infinite Yield (solo=Teleport, com gente=mesmo JobId)
+    local PlayersService = game:GetService("Players")
+    local TeleportService = game:GetService("TeleportService")
+    if #PlayersService:GetPlayers() <= 1 then
+        TeleportService:Teleport(game.PlaceId, player)
+    else
+        TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, player)
+    end
+end
+local function autoRecLigar()
+    if autoRecCon then return end
+    autoRecCon = game:GetService("GuiService").ErrorMessageChanged:Connect(function()
+        if autoRecTentando then return end
+        autoRecTentando = true
+        task.defer(function()
+            for tentativa = 1, 6 do
+                local ok = pcall(autoRecRejoin)
+                if ok then break end
+                task.wait(5)
+            end
+            autoRecTentando = false
+        end)
+    end)
+end
+env.PhantomAutoReconnectSwitch = function(state)
+    env.PhantomAutoReconnectOn = state == true
+    if env.PhantomAutoReconnectOn then
+        autoRecLigar()
+    elseif autoRecCon then
+        pcall(function() autoRecCon:Disconnect() end)
+        autoRecCon = nil
+    end
+    autoRecRefresh()
+end
+connect(autoRecBtn.Activated, function() env.PhantomAutoReconnectSwitch(not (env.PhantomAutoReconnectOn == true)) end)
+autoRecRefresh()
 afkRefresh()
 S.aimPage=create("Frame",frame,{Position=UDim2.fromOffset(162,52),Size=UDim2.fromOffset(318,509),BackgroundTransparency=1,Visible=false})
 do
@@ -1357,6 +1423,7 @@ local opcoesHeader = button(sidebar,"🧩 Opções  [+]",7,272,128,34) -- v142: 
 opcoesHeader.Name = "OpcoesTab"
 local gamesAberto, opcoesAberto = false, false -- v143: tudo fechado por padrao (pedido do usuario)
 local sidebarConteudoAltura = 208 -- v147: altura do conteudo da sidebar (caixa encolhe sem sobra embaixo)
+-- v169: sem persistencia entre execucoes (grupo so fica aberto na sessao atual; reexecutar/Self Destruct volta ao fechado)
 local function reposicionarSidebar() -- v142: layout em grupos; recolhe movendo os de baixo pra cima
 	local y = 32
 	local function porNome(nome) return sidebar:FindFirstChild(nome) end
@@ -1408,7 +1475,9 @@ env.PhantomEscalaHub = function()
 	local sidebarW = math.clamp(W * 142 / 490, 110, 260)
 	local pageX = sidebarW + 20
 	local pageW = math.max(240, W - pageX - 10)
-	sidebar.Size = UDim2.fromOffset(sidebarW, math.min(math.max(120, H - 96), math.max(sidebarConteudoAltura, 120))) -- v147: sem sobra embaixo
+	local canvasAntesEscala = sidebar.CanvasPosition -- v169: nao pula a rolagem ao trocar de aba
+sidebar.Size = UDim2.fromOffset(sidebarW, math.min(math.max(120, H - 96), math.max(sidebarConteudoAltura, 120)))
+sidebar.CanvasPosition = canvasAntesEscala -- v169 -- v147: sem sobra embaixo
 	local paginas = { S.page, S.hubPage, S.birdPage, S.snakePage, S.settingsPage, S.aimPage, S.adminPage, frame:FindFirstChild("AutoPincelPage"), frame:FindFirstChild("PoolPage"), frame:FindFirstChild("EasterEggsPage"), frame:FindFirstChild("WelcomePage"), frame:FindFirstChild("FarmPage") }
 	for _, pg in ipairs(paginas) do
 		if pg and pg.Visible then -- v149: so registra/escala a pagina visivel (load leve; as outras registram na 1a abertura)
@@ -1481,7 +1550,8 @@ local function selectTab(which)
     if estavaCentrada then
         frame.Position = UDim2.new(frame.Position.X.Scale, -largHub / 2, frame.Position.Y.Scale, -altHub / 2)
     end
-    sidebar.Size=UDim2.fromOffset(142,math.min(activeHeight-96,math.max(sidebarConteudoAltura,120))) -- v147: sem sobra embaixo
+    local canvasAntesTab = sidebar.CanvasPosition -- v169: mantem rolagem da sidebar aberta ao trocar de aba
+sidebar.Size=UDim2.fromOffset(142,math.min(activeHeight-96,math.max(sidebarConteudoAltura,120))) -- v147: sem sobra embaixo
     hubFooter.Position=UDim2.fromOffset(16,activeHeight-32)
     hubCredit.Position=UDim2.fromOffset(frame.Size.X.Offset-70,activeHeight-32)
     for i,btn in ipairs({S.tab,S.velhaTab,poolTab,S.birdTab,S.snakeTab,S.settingsTab,pincelTab,aimTab}) do
@@ -1500,6 +1570,7 @@ local function selectTab(which)
 gamesHeader.BackgroundColor3=((which>=1 and which<=5) and Color3.fromRGB(130,68,22) or Color3.fromRGB(56,34,18)) -- v148: destaque laranja do Games
 opcoesHeader.BackgroundColor3=((which==7 or which==8 or which==10 or which==12) and Color3.fromRGB(32,104,58) or Color3.fromRGB(24,50,34)) -- v148: destaque verde do Opcoes
     if env.PhantomEscalaHub then env.PhantomEscalaHub() end
+    sidebar.CanvasPosition = canvasAntesTab -- v169: restaura rolagem (grupo expandido continua visivel)
     if env.PhantomWelcomeIntro then
         sidebar.Visible = false
         if welcomePage then welcomePage.Position = UDim2.fromOffset(math.floor((frame.Size.X.Offset - 318) / 2), 52) end
@@ -6604,6 +6675,15 @@ connect(RunService.RenderStepped,function()
 
         elseif u then
 
+            if v and (v.Parent == nil or not v:FindFirstChild("Humanoid") or v.Humanoid.Health <= 0) then -- v152: alvo travado morreu/sumiu -> desliga, nao pula pro proximo
+                disableAim()
+                sendNotification(
+                    "💀 Alvo morto! Aim desligado (aperte de novo p/ travar)",
+                    Color3.fromRGB(255, 65, 65)
+                )
+                return
+            end
+
             if os.clock() - (env.PhantomAimUltimaBusca or 0) > 0.2 then
                 env.PhantomAimUltimaBusca = os.clock()
                 v = z()
@@ -6774,6 +6854,7 @@ do
     }
     local initialized = false
     local function register(feature,tbl,key)
+        if not tbl or tbl[key] == nil then return end
         feature.Values[#feature.Values+1] = {
             Table=tbl, Key=key, Original=tbl[key]
         }
@@ -6794,9 +6875,7 @@ do
             end
             if gun.Shake then register(features[2],gun.Shake,"Magnitude") end
         end
-        if config.GUNS.Shotgun then
-            register(features[1],config.GUNS.Shotgun,"Pattern")
-        end
+        -- Shotgun: Pattern nao registrado aqui (servidor expande os pellets; mudar no cliente so muda o visual local).
         initialized=true
     end
     local function apply(feature,state)
@@ -7615,14 +7694,12 @@ end
 -- Nunca usa distancia abaixo da maior que ja falhou: se o slider estiver
 -- em 10 mas 10 ja foi recusado, sobe para limiteMin+1 (ou o meio entre
 -- a maior falha e o menor acerto) ate o servidor aceitar.
-local function distanciaEfetiva()
-	local base = distanciaEscolhida()
-	-- auto-detect v11 (Testes): no automatico quem garante o piso e o menor acerto;
-	-- no manual, nunca abaixo do menor acerto conhecido apos recusa registrada.
-	if predictManualMode and limiteMin > 0 and limiteMax < 999 then
-		base = math.max(base, limiteMax)
+local function distanciaEfetiva() -- v171: manual usa o slider exato (sem piso do auto-detect, sem predictExtra)
+	if predictManualMode then
+		return math.clamp(predictManual, 4, 30)
 	end
-	return math.clamp(base + predictExtra, 4, 30) -- recalcula um pouco mais a frente se a padrao foi recusada
+	local base = distanciaEscolhida()
+	return math.clamp(base + predictExtra, 4, 30) -- auto-detect: recalcula um pouco mais a frente se a padrao foi recusada
 end
 
 local cooldowns = { 0.5, 1, 1.5, 2, 3 }
@@ -7647,7 +7724,8 @@ local ultimaPosAnelMarcador = nil -- v31: anel do marcador idem
 local ultimoGpTempo = -999 -- v32 (Testes): cache do chao do anel do range (FPS)
 local ultimoGpCell = nil
 local ultimoGpY = 0
-local ultimoVisivelAnel = nil -- v32: so repinta anel quando a visibilidade muda
+local ultimoVisivelAnel = nil
+local ultimoAnelPaint = -999 -- v170: repinta o anel periodicamente mesmo parado -- v32: so repinta anel quando a visibilidade muda
 local ultimaCorMarcador = nil -- v32: so repinta marcador quando o estado muda
 local ultimoAlvoNome = ""
 local tempoArInicio = nil
@@ -8523,6 +8601,10 @@ connect(RunService.RenderStepped, function()
 			for _, seg in ipairs(rangeSegs) do seg.Transparency = 1 end
 			for _, seg in ipairs(markerRingSegs) do seg.Transparency = 1 end
 			ultimaCorMarcador = nil -- v32: forca repintar ao religar
+			ultimoCentroAnel = nil -- v170: forca repintar o anel ao religar (mesmo parado no mesmo lugar)
+			ultimoVisivelAnel = nil
+			ultimoRangeAnel = 0
+			ultimoAnelPaint = -999
 			pincelEscondido = true
 		end
 		return
@@ -8537,7 +8619,7 @@ connect(RunService.RenderStepped, function()
 		end
 		local centro = Vector3.new(meuRoot.Position.X, ultimoGpY + 0.2, meuRoot.Position.Z)
 		local visivelAnel = mostrarRange and autoLigado -- v32
-		local moverAnel = not ultimoCentroAnel or visivelAnel ~= ultimoVisivelAnel or (centro - ultimoCentroAnel).Magnitude > 0.25 or rangeValue ~= ultimoRangeAnel -- v32: visibilidade mudou tambem reposiciona/repinta
+		local moverAnel = not ultimoCentroAnel or visivelAnel ~= ultimoVisivelAnel or (centro - ultimoCentroAnel).Magnitude > 0.25 or rangeValue ~= ultimoRangeAnel or os.clock() - ultimoAnelPaint >= 0.5 -- v170: repinta mesmo parado (anel nao some ao religar parado)
 		for i, seg in ipairs(rangeSegs) do
 			local a = 2 * math.pi * (i - 1) / 32
 			local posSeg = centro + Vector3.new(math.cos(a) * rangeValue, 0, math.sin(a) * rangeValue)
@@ -8556,6 +8638,7 @@ connect(RunService.RenderStepped, function()
 			ultimoCentroAnel = centro
 			ultimoRangeAnel = rangeValue
 			ultimoVisivelAnel = visivelAnel
+			ultimoAnelPaint = os.clock() -- v170
 		end
 	end
 
@@ -9917,16 +10000,16 @@ end
 label(easterPage, "Item Spawn", 8, 0, 302, 25, 19, white)
 label(easterPage, "Itens escondidos pelo mapa", 8, 26, 302, 20, 11, purple)
 local setSwitchDeathNote = nil
-local function criarSwitchEaster(texto, y, callback, destinoTp)
+local function criarSwitchEaster(texto, y, callback, destinoTp, extraTp) -- v151: extraTp opcional = botao TP extra (ex.: Tp Torre do Baterias)
     local row = create("Frame", easterPage, {Position = UDim2.fromOffset(8, y), Size = UDim2.fromOffset(302, 32), BackgroundColor3 = Color3.fromRGB(28, 28, 37), BorderSizePixel = 0})
     round(row, 7)
-    label(row, texto, 10, 0, destinoTp and 185 or 230, 32, 12, white)
+    label(row, texto, 10, 0, extraTp and 100 or (destinoTp and 185 or 230), 32, 12, white) -- v151: texto encolhe quando tem Tp extra
     local btn = button(row, "", 248, 5, 44, 22)
     round(btn, 11)
     local knob = create("Frame", btn, {Size = UDim2.fromOffset(16, 16), BackgroundColor3 = white, BorderSizePixel = 0})
     round(knob, 8)
     if destinoTp then
-        local btnTp = button(row, "tp", 196, 4, 34, 24)
+        local btnTp = button(row, "tp", extraTp and 114 or 196, 4, 34, 24) -- v151: com Tp Torre, tp anda pra esquerda
         btnTp.TextSize = 12
         btnTp.BackgroundColor3 = purple
         btnTp.TextColor3 = white
@@ -9940,18 +10023,153 @@ local function criarSwitchEaster(texto, y, callback, destinoTp)
         end)
         local tpIndice = 0
         connect(btnTp.Activated, function()
-            local charTp = player.Character
-            local rootTp = charTp and charTp:FindFirstChild("HumanoidRootPart")
-            if rootTp then
+            task.spawn(function() -- v162: TP -> pega sozinho -> volta pra origem (rapido)
+                local charTp = player.Character
+                local rootTp = charTp and charTp:FindFirstChild("HumanoidRootPart")
+                if not rootTp then return end
+                local origem = rootTp.CFrame
                 local destinoFinal = destinoTp
                 if type(destinoTp) == "table" then
                     tpIndice = (tpIndice % #destinoTp) + 1
                     destinoFinal = destinoTp[tpIndice]
                 end
-                rootTp.CFrame = CFrame.new(destinoFinal)
-                rootTp.AssemblyLinearVelocity = Vector3.zero
-            end
+                local nomeItem = texto == "Death Note" and "Death Book" or texto == "Baterias" and "Batteries" or "Impostor Mask" -- v164: Baterias mira no pai inteiro (spy Cobalt do usuario)
+                local candidatos = {}
+                for _, d in ipairs(workspace:GetDescendants()) do
+                    if d.Name == nomeItem and itemVisivel(d) then
+                        local okP, pivP = pcall(function() return d:GetPivot().Position end)
+                        if not okP then -- v164: Batteries (pasta) sem pivot: usa a posicao do primeiro pedaco visivel dele
+                            for _, f in ipairs(d:GetDescendants()) do
+                                if f:IsA("BasePart") and f.Transparency < 0.9 then pivP = f.Position; okP = true; break end
+                            end
+                        end
+                        if okP and pivP then table.insert(candidatos, {inst = d, pos = pivP, dist = (pivP - destinoFinal).Magnitude}) end
+                    end
+                end
+                table.sort(candidatos, function(a, b) return a.dist < b.dist end)
+                local limite = 1 -- v164: Baterias inteiro = instancia pai "Batteries" (Blink {120} nela, igual ao spy)
+                local blink = game:GetService("ReplicatedStorage"):FindFirstChild("BLINK_RELIABLE_REMOTE")
+                local pegouAlgo = false
+                if #candidatos == 0 then
+                    rootTp.CFrame = CFrame.new(destinoFinal)
+                    rootTp.AssemblyLinearVelocity = Vector3.zero
+                    print("[ItemSpawn] "..texto..": nada visivel no ponto, so teleportou")
+                    task.wait(0.4)
+                end
+                for idxC, cand in ipairs(candidatos) do
+                    if idxC > limite then break end
+                    local charC = player.Character
+                    local rootC = charC and charC:FindFirstChild("HumanoidRootPart")
+                    if not rootC then break end
+                    local paiAntes = cand.inst.Parent
+                    rootC.CFrame = CFrame.new(cand.pos + Vector3.new(0, 3, 0))
+                    rootC.AssemblyLinearVelocity = Vector3.zero
+                    task.wait(0.35)
+                    if blink then pcall(function() blink:FireServer(buffer.fromstring("x"), {cand.inst}) end) end
+                    local prompt = cand.inst:FindFirstChildOfClass("ProximityPrompt", true)
+                    if prompt then
+                        if type(fireproximityprompt) == "function" then
+                            pcall(fireproximityprompt, prompt)
+                        else
+                            pcall(function() prompt:InputHoldBegin(); task.wait(math.min(prompt.HoldDuration or 0.1, 1)); prompt:InputHoldEnd() end)
+                        end
+                    end
+                    task.wait(0.5)
+                    local bp = player:FindFirstChildOfClass("Backpack")
+                    if cand.inst.Parent ~= paiAntes and (cand.inst.Parent == nil or cand.inst.Parent == player.Character or cand.inst.Parent == bp) then
+                        pegouAlgo = true
+                        print("[ItemSpawn] "..texto..": pegou 1 item")
+                    end
+                end
+                local charR = player.Character
+                local rootR = charR and charR:FindFirstChild("HumanoidRootPart")
+                if rootR then
+                    rootR.CFrame = origem
+                    rootR.AssemblyLinearVelocity = Vector3.zero
+                end
+                print("[ItemSpawn] "..texto..": voltou pro ponto"..(pegouAlgo and " (pegou item)" or ""))
+            end)
         end)
+        if extraTp then -- v151: botao TP extra vermelho (Tp Torre)
+            local btnExtra = button(row, extraTp.rotulo, 152, 4, 72, 24)
+            btnExtra.TextSize = 11
+            btnExtra.BackgroundColor3 = Color3.fromRGB(180, 35, 45)
+            btnExtra.TextColor3 = white
+            round(btnExtra, 6)
+            create("UIStroke", btnExtra, {Color = Color3.fromRGB(255, 150, 150), Thickness = 1})
+            connect(btnExtra.MouseEnter, function()
+                btnExtra.BackgroundColor3 = Color3.fromRGB(215, 65, 75)
+            end)
+            connect(btnExtra.MouseLeave, function()
+                btnExtra.BackgroundColor3 = Color3.fromRGB(180, 35, 45)
+            end)
+            connect(btnExtra.Activated, function()
+                task.spawn(function() -- v166: Tp Torre = TP na torre + equipa a bateria + prompt Insert + Blink {119} no Circuit (spy Cobalt do usuario)
+                    local charTpE = player.Character
+                    local rootTpE = charTpE and charTpE:FindFirstChild("HumanoidRootPart")
+                    if not rootTpE then return end
+                    local origemTorre = rootTpE.CFrame -- v167: salva origem p/ voltar depois de inserir a bateria
+                    rootTpE.CFrame = CFrame.new(extraTp.destino)
+                    rootTpE.AssemblyLinearVelocity = Vector3.zero
+                    task.wait(1) -- v166: deixa a posicao replicar pro servidor antes de interagir (remote distante eh ignorado)
+                    local charT2 = player.Character
+                    local humT = charT2 and charT2:FindFirstChildOfClass("Humanoid")
+                    local bpT = player:FindFirstChildOfClass("Backpack")
+                    local battTool = nil
+                    for _, lugarT in ipairs({charT2, bpT}) do
+                        if lugarT then
+                            for _, objT in ipairs(lugarT:GetChildren()) do
+                                if objT:IsA("Tool") and string.find(string.lower(objT.Name), "batter", 1, true) then battTool = objT; break end
+                            end
+                        end
+                        if battTool then break end
+                    end
+                    if battTool and battTool.Parent == bpT and humT then
+                        pcall(function() humT:EquipTool(battTool) end)
+                        print("[ItemSpawn] Tp Torre: bateria equipada ("..battTool.Name..")")
+                        task.wait(0.3)
+                    else
+                        print("[ItemSpawn] Tp Torre: bateria na mochila/mao: "..tostring(battTool and battTool.Name))
+                    end
+                    local mapaT = workspace:FindFirstChild("Map")
+                    local kioskT = mapaT and mapaT:FindFirstChild("Kiosk")
+                    local anthemT = kioskT and kioskT:FindFirstChild("Anthem")
+                    local circuitT = anthemT and anthemT:FindFirstChild("Circuit")
+                    if not circuitT then
+                        print("[ItemSpawn] Tp Torre: Circuit nao encontrado (Map.Kiosk.Anthem.Circuit)")
+                        local charTF = player.Character
+                        local rootTF = charTF and charTF:FindFirstChild("HumanoidRootPart")
+                        if rootTF then rootTF.CFrame = origemTorre; rootTF.AssemblyLinearVelocity = Vector3.zero end -- v167: volta mesmo na falha
+                        return
+                    end
+                    local promptT = circuitT:FindFirstChildOfClass("ProximityPrompt", true)
+                    if promptT then
+                        print("[ItemSpawn] Tp Torre: prompt Insert achado ("..tostring(promptT.ActionText)..")")
+                        if type(fireproximityprompt) == "function" then
+                            pcall(fireproximityprompt, promptT)
+                        else
+                            pcall(function() promptT:InputHoldBegin(); task.wait(math.min(promptT.HoldDuration or 0.1, 1)); promptT:InputHoldEnd() end)
+                        end
+                        task.wait(0.6)
+                    end
+                    local blinkT = game:GetService("ReplicatedStorage"):FindFirstChild("BLINK_RELIABLE_REMOTE")
+                    if not blinkT then
+                        print("[ItemSpawn] Tp Torre: BLINK_RELIABLE_REMOTE nao encontrado")
+                        local charTF2 = player.Character
+                        local rootTF2 = charTF2 and charTF2:FindFirstChild("HumanoidRootPart")
+                        if rootTF2 then rootTF2.CFrame = origemTorre; rootTF2.AssemblyLinearVelocity = Vector3.zero end -- v167: volta mesmo na falha
+                        return
+                    end
+                    local okFire, errFire = pcall(function() blinkT:FireServer(buffer.fromstring(string.char(119)), {circuitT}) end)
+                    print("[ItemSpawn] Tp Torre: remote {119} no Circuit -> "..tostring(okFire), errFire or "")
+                    task.wait(0.5)
+                    local charTR = player.Character -- v167: volta pro ponto de origem depois de inserir
+                    local rootTR = charTR and charTR:FindFirstChild("HumanoidRootPart")
+                    if rootTR then rootTR.CFrame = origemTorre; rootTR.AssemblyLinearVelocity = Vector3.zero end
+                    print("[ItemSpawn] Tp Torre: voltou pro ponto de origem")
+                end)
+            end)
+        end
     end
     local estado = false
     local function refresh()
@@ -9992,7 +10210,7 @@ local setSwitchBaterias = criarSwitchEaster("Baterias", 132, function(state)
     else
         removerChave("baterias")
     end
-end, Vector3.new(5368, 237, -298))
+end, Vector3.new(5368, 237, -298), {rotulo = "Tp Torre", destino = Vector3.new(4910, 228, 150)}) -- v151: Tp Torre do Baterias (local do usuario)
 local setSwitchNotifSpawn = criarSwitchEaster("Notificação Spawn", 172, function(state)
     notifLigado = state
 end)
@@ -10222,6 +10440,8 @@ local cfgBox
 		local cfg = { AutoSafe = cfgState.AutoSafe, AutoLoad = cfgState.AutoLoad, Name = nomeAtualCfg, Values = {} }
 		cfg.Values.HubBindKey = S.bindKey.Name
 		cfg.Values.AfkClick = env.PhantomAfkOn == true -- v111: persiste nas configs
+		cfg.Values.AutoReconnect = env.PhantomAutoReconnectOn == true -- v155: persiste nas configs
+		cfg.Values.Farms = env.PhantomFarmGet and env.PhantomFarmGet() or nil -- v156: persiste farms
 		cfg.Values.AutoGrab = {
 			Enabled = S.enabled, ShowCircle = S.showCircle, ShowHighlight = S.showHighlight,
 			AdaptivePing = S.adaptivePing, Anticipation = S.anticipation, NoCooldown = env.PhantomNoCooldown == true, ThrowBack = env.PhantomThrowBack == true
@@ -10257,6 +10477,13 @@ local cfgBox
 			if type(v.AfkClick) == "boolean" then -- v111
 				env.PhantomAfkOn = v.AfkClick
 				if env.PhantomAfkSwitch then env.PhantomAfkSwitch(v.AfkClick) end -- v112: atualiza o botao AFK
+			end
+			if type(v.AutoReconnect) == "boolean" then
+				env.PhantomAutoReconnectOn = v.AutoReconnect
+				if env.PhantomAutoReconnectSwitch then env.PhantomAutoReconnectSwitch(v.AutoReconnect) end -- v155
+			end
+			if type(v.Farms) == "table" and env.PhantomFarmSet then
+				pcall(env.PhantomFarmSet, v.Farms) -- v156: restaura farm que tava ligado
 			end
 			if type(v.AutoGrab) == "table" then
 				local ag = v.AutoGrab
@@ -10326,11 +10553,11 @@ local cfgBox
 		return false
 	end
 
-	label(S.settingsPage, "Configuração (CFG)", 8, 246, 302, 22, 13, white).TextXAlignment=Enum.TextXAlignment.Center -- v146 -- v113
-	label(S.settingsPage, "Nome, criar, salvar e carregar", 8, 270, 302, 18, 11, muted).TextXAlignment=Enum.TextXAlignment.Center -- v146 -- v113
+	label(S.settingsPage, "Configuração (CFG)", 8, 288, 302, 22, 13, white) -- v155: desceu p/ caber Auto Reconnect.TextXAlignment=Enum.TextXAlignment.Center -- v146 -- v113
+	label(S.settingsPage, "Nome, criar, salvar e carregar", 8, 312, 302, 18, 11, muted) -- v155.TextXAlignment=Enum.TextXAlignment.Center -- v146 -- v113
 
 	cfgBox = create("TextBox", S.settingsPage, {
-		Position = UDim2.fromOffset(8, 294), -- v113
+		Position = UDim2.fromOffset(8, 336), -- v113
 		Size = UDim2.fromOffset(302, 36), -- v146: altura padrao 36
 		BackgroundColor3 = Color3.fromRGB(28, 28, 37),
 		BorderSizePixel = 0,
@@ -10356,7 +10583,7 @@ local cfgBox
 		return nomeAtualCfg
 	end
 
-	local btnCriar = button(S.settingsPage, "Criar", 8, 336, 71, 36) -- v146: altura padrao 36 -- v113
+	local btnCriar = button(S.settingsPage, "Criar", 8, 378, 71, 36) -- v155 -- v146: altura padrao 36 -- v113
 	btnCriar.TextSize = 12
 	connect(btnCriar.Activated, function()
 		local nome = nomePeloTextbox()
@@ -10376,7 +10603,7 @@ local cfgBox
 		end
 	end)
 
-	local btnSalvar = button(S.settingsPage, "Salvar", 85, 336, 71, 36) -- v146: altura padrao 36 -- v113
+	local btnSalvar = button(S.settingsPage, "Salvar", 85, 378, 71, 36) -- v155 -- v146: altura padrao 36 -- v113
 	btnSalvar.TextSize = 12
 	connect(btnSalvar.Activated, function()
 		nomePeloTextbox()
@@ -10386,7 +10613,7 @@ local cfgBox
 		salvar("manual")
 	end)
 
-	local btnCarregar = button(S.settingsPage, "Carregar", 162, 336, 71, 36) -- v146: altura padrao 36 -- v113
+	local btnCarregar = button(S.settingsPage, "Carregar", 162, 378, 71, 36) -- v155 -- v146: altura padrao 36 -- v113
 	btnCarregar.TextSize = 12
 	connect(btnCarregar.Activated, function()
 		local nome = nomePeloTextbox()
@@ -10400,7 +10627,7 @@ local cfgBox
 		end
 	end)
 
-local btnApagar = button(S.settingsPage, "Apagar", 239, 336, 71, 36) -- v146: altura padrao 36 -- v113
+local btnApagar = button(S.settingsPage, "Apagar", 239, 378, 71, 36) -- v155 -- v146: altura padrao 36 -- v113
 	btnApagar.TextSize = 12
 	connect(btnApagar.Activated, function()
 		local nome = nomePeloTextbox()
@@ -10420,9 +10647,9 @@ local btnApagar = button(S.settingsPage, "Apagar", 239, 336, 71, 36) -- v146: al
 		end
 	end)
 
-	label(S.settingsPage, "Configs salvas:", 8, 378, 302, 18, 11, muted).TextXAlignment=Enum.TextXAlignment.Center -- v146 -- v113
+	label(S.settingsPage, "Configs salvas:", 8, 420, 302, 18, 11, muted) -- v155.TextXAlignment=Enum.TextXAlignment.Center -- v146 -- v113
 	local listFrame = create("ScrollingFrame", S.settingsPage, {
-		Position = UDim2.fromOffset(8, 402), -- v113
+		Position = UDim2.fromOffset(8, 444), -- v113
 		Size = UDim2.fromOffset(302, 108), -- v146: lista maior, rola por dentro da pagina
 		BackgroundColor3 = Color3.fromRGB(22, 22, 30),
 		BorderSizePixel = 0,
@@ -10510,7 +10737,7 @@ local btnApagar = button(S.settingsPage, "Apagar", 239, 336, 71, 36) -- v146: al
 		end
 	end
 
-	local btnSetAutoLoad = button(S.settingsPage, "Set Auto Load", 8, 516, 302, 36) -- v146: altura padrao 36 -- v113
+	local btnSetAutoLoad = button(S.settingsPage, "Set Auto Load", 8, 558, 302, 36) -- v155 -- v146: altura padrao 36 -- v113
 	connect(btnSetAutoLoad.Activated, function()
 		local nome = nomePeloTextbox()
 		local dados = lerArquivo(nome)
@@ -10543,7 +10770,34 @@ local btnApagar = button(S.settingsPage, "Apagar", 239, 336, 71, 36) -- v146: al
 		print("[CFG] Auto Load setado: " .. nome)
 	end)
 
-	refreshAutoSafe = criarSwitchCfg("Auto Save", 558, false, function(state) -- v115: corrigido (comentario do v113 quebrava a chamada)
+			local btnAutoExec = button(S.settingsPage, "Auto Exec Script", 8, 600, 302, 36) -- v160: nome no padrao do executor -- v159: nome simples -- v157: instalador robusto (varias pastas + loader com retry)
+	connect(btnAutoExec.Activated, function()
+		local loader = 'loadstring(game:HttpGet("https://raw.githubusercontent.com/lfZeld/Phantom-Hub-Mushyo/main/loader.lua", true))()' -- v158: stub de uma linha (retry fica no loader.lua)
+		if type(writefile) ~= "function" then
+			if env.PhantomNotifyLeft then env.PhantomNotifyLeft("●  Autoexec: executor sem writefile", red) end
+			print("[Autoexec] writefile nao disponivel neste executor")
+			return
+		end
+		if getexecutorname then print("[Autoexec] executor:", getexecutorname()) end
+		if type(makefolder) == "function" then
+			pcall(makefolder, "autoexec")
+			pcall(makefolder, "../autoexec")
+		end
+		local caminhos = { "C:/Users/Administrator/AppData/Local/Real/autoexec/PhantomHub.lua", "autoexec/PhantomHub.lua", "../autoexec/PhantomHub.lua", "./autoexec/PhantomHub.lua", "../../autoexec/PhantomHub.lua" } -- v157: caminho do Real confirmado pelo usuario
+		local escritos = {}
+		for _, caminho in ipairs(caminhos) do
+			local ok, errX = pcall(writefile, caminho, loader)
+			print("[Autoexec] "..caminho.." -> "..tostring(ok), errX or "")
+			if ok then table.insert(escritos, caminho) end
+		end
+		if #escritos > 0 then
+			if env.PhantomNotifyLeft then env.PhantomNotifyLeft("●  Autoexec instalado em: "..table.concat(escritos, ", "), green) end
+		else
+			if env.PhantomNotifyLeft then env.PhantomNotifyLeft("●  Autoexec: nenhuma pasta aceitou (cria a pasta autoexec do executor e tenta de novo)", red) end
+		end
+	end)
+
+	refreshAutoSafe = criarSwitchCfg("Auto Save", 642, false, function(state) -- v115: corrigido (comentario do v113 quebrava a chamada)
 		cfgState.AutoSafe = state
 		refreshCfgButtons()
 		salvarFlags()
@@ -11527,6 +11781,64 @@ connect(farmBoloToggle.Activated, function() -- v104 (Testes)
 	if not okT then warn("[FarmBolo] erro toggle: " .. tostring(errT)) end
 end)
 
+env.PhantomFarmGet = function() -- v156: persiste estado dos farms na config
+	return { Ovo = farmOn == true, Pipoca = farmPipocaOn == true, Bolo = farmBoloOn == true }
+end
+env.PhantomFarmSet = function(cfgF) -- v156: restaura farm ligado (auto-load pos-rejoin)
+	if type(cfgF) ~= "table" then return end
+	local function setBtn(btn, on, onText, offText)
+		btn.Text = on and onText or offText
+		btn.BackgroundColor3 = on and Color3.fromRGB(35,150,95) or Color3.fromRGB(155,45,55)
+	end
+	local querOvo, querPipoca, querBolo = cfgF.Ovo == true, cfgF.Pipoca == true, cfgF.Bolo == true
+	if querPipoca then querOvo = false end
+	if querBolo then querOvo = false; querPipoca = false end -- um farm por vez (Bolo > Pipoca > Ovo)
+	farmOn = querOvo; farmPipocaOn = querPipoca; farmBoloOn = querBolo
+	setBtn(farmToggle, farmOn, "FARM OVO: ON", "FARM OVO: OFF")
+	setBtn(farmPipocaToggle, farmPipocaOn, "FARM PIPOCA: ON", "FARM PIPOCA: OFF")
+	setBtn(farmBoloToggle, farmBoloOn, "FARM BOLO: ON", "FARM BOLO: OFF")
+	if farmOn and not farmRodando then
+		task.spawn(loopFarm)
+	elseif farmPipocaOn and not farmPipocaRodando then
+		pipocaMilhoNaPanela = false; pipocaCaixaNaPanela = false
+		task.spawn(loopPipoca)
+	elseif farmBoloOn and not farmBoloRodando then
+		for k in pairs(boloFeitos) do boloFeitos[k] = nil end
+		boloProcessando = false
+		task.spawn(loopBolo)
+	elseif not farmOn and not farmPipocaOn and not farmBoloOn then
+		setFarmStatus("Parado")
+	end
+end
+
+local farmStatePath = "PhantomHubFarmState.txt" -- v158: persiste farm p/ voltar apos rejoin/auto-reconnect
+local farmUltimoSalvo = nil
+local function farmSalvarEstado()
+	local estado = (farmOn and "Ovo") or (farmPipocaOn and "Pipoca") or (farmBoloOn and "Bolo") or ""
+	if estado == farmUltimoSalvo then return end
+	farmUltimoSalvo = estado
+	if type(writefile) == "function" then pcall(writefile, farmStatePath, estado) end
+end
+task.spawn(function()
+	while true do
+		farmSalvarEstado()
+		task.wait(2)
+	end
+end)
+task.spawn(function() -- v158: restaura farm que tava ligado quando o script carrega (autoexec/rejoin)
+	task.wait(2)
+	if type(readfile) ~= "function" then return end
+	local ok, conteudo = pcall(readfile, farmStatePath)
+	if not ok or type(conteudo) ~= "string" then return end
+	conteudo = conteudo:gsub("%s+", "")
+	if conteudo == "Ovo" then
+		env.PhantomFarmSet({ Ovo = true })
+	elseif conteudo == "Pipoca" then
+		env.PhantomFarmSet({ Pipoca = true })
+	elseif conteudo == "Bolo" then
+		env.PhantomFarmSet({ Bolo = true })
+	end
+end)
 env.YangFarmCleanup = function()
 	farmOn = false
 	farmPipocaOn = false -- v81
