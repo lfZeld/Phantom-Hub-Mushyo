@@ -1,6 +1,6 @@
 -- Phantom Hub
 -- Carrega o script automaticamente.
-local link = "https://raw.githubusercontent.com/lfZeld/Phantom-Hub-Mushyo/main/Mushyo%20-%20Phantom%20Hub"
+local link = "https://cdn.jsdelivr.net/gh/lfZeld/Phantom-Hub-Mushyo@main/Mushyo%20-%20Phantom%20Hub"
 
 task.spawn(function()
     local carregou = false
