@@ -1,0 +1,21 @@
+{
+  "name": "phantom-tag-presence",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "observability": {
+    "enabled": false
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "phantom-tag-presence",
+      "database_id": "bf5cf06a-f507-4035-8081-55d2ba2e9d34"
+    }
+  ],
+  "triggers": {
+    "crons": [
+      "*/5 * * * *"
+    ]
+  }
+}
