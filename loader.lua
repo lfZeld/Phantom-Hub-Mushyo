@@ -1,55 +1,56 @@
 -- Phantom Hub (Loader)
--- Resolve the current Git commit to avoid stale branch responses.
+-- Load the published, immutable release commit before any fallback.
 local HttpService = game:GetService("HttpService")
 local repo = "lfZeld/Phantom-Hub-Mushyo"
 local raw = "https://raw.githubusercontent.com/" .. repo .. "/"
 local file = "/Mushyo%20-%20Phantom%20Hub"
 local fallback = "c33b2dd328b331b9cf20c6b10d320ed9a79376dd"
+local fallbackVersion = 315
 
 local function nonce()
     return HttpService:GenerateGUID(false)
 end
 
-local function resolveHead()
+local function resolveRelease()
     local ok, data = pcall(function()
-        local response = game:HttpGet("https://api.github.com/repos/" .. repo .. "/git/ref/heads/main?v=" .. nonce(), true)
+        local response = game:HttpGet(raw .. "main/release.json?v=" .. nonce(), true)
         return HttpService:JSONDecode(response)
     end)
-    if ok and type(data) == "table" and type(data.object) == "table" then
-        local sha = data.object.sha
-        if type(sha) == "string" and #sha == 40 and sha:match("^[0-9a-fA-F]+$") then
-            return sha
+    if ok and type(data) == "table" then
+        local version = type(data.version) == "string" and tonumber(data.version:match("^v(%d+)$"))
+        local sha = data.commit
+        if version and version >= fallbackVersion and type(sha) == "string" and #sha == 40 and sha:match("^[0-9a-fA-F]+$") then
+            return sha, data.version
         end
     end
     return nil
 end
 
--- Fast path: fetch the current branch directly; query the Git API only on failure.
 local lastError
-local resolved
+local ref, version = resolveRelease()
+ref, version = ref or fallback, version or ("v" .. fallbackVersion)
 for attempt = 1, 6 do
-    local ref
-    if attempt<=2 then
-        ref="main"
-    elseif attempt==3 then
-        resolved=resolveHead()
-        ref=resolved or fallback
-    else
-        ref=fallback
+    if attempt == 3 then
+        local refreshed, refreshedVersion = resolveRelease()
+        if refreshed then ref, version = refreshed, refreshedVersion end
+    elseif attempt == 5 and ref ~= fallback then
+        warn("[Phantom Hub] Release indisponivel; usando a copia de recuperacao v" .. fallbackVersion)
+        ref, version = fallback, "v" .. fallbackVersion
     end
-    local link = raw .. ref .. file
     local ok, chunk = pcall(function()
-        local source = game:HttpGet(link .. "?v=" .. nonce(), true)
+        local source = game:HttpGet(raw .. ref .. file .. "?v=" .. nonce(), true)
+        if type(source) ~= "string" or #source < 100 then error("invalid source") end
         local run, err = loadstring(source)
         if not run then error(err or "invalid source") end
         return run
     end)
     if ok then
+        print("[Phantom Hub] Carregando " .. version .. " (" .. ref:sub(1, 8) .. ")")
         local ran, err = pcall(chunk)
         if not ran then warn("[Phantom Hub] Falha de inicializacao: " .. tostring(err)) end
         return
     end
     lastError = chunk
-    if attempt<6 then task.wait(.4) end
+    if attempt < 6 then task.wait(.4) end
 end
 warn("[Phantom Hub] Nao foi possivel carregar: " .. tostring(lastError))
