@@ -4,7 +4,7 @@ local HttpService = game:GetService("HttpService")
 local repo = "lfZeld/Phantom-Hub-Mushyo"
 local raw = "https://raw.githubusercontent.com/" .. repo .. "/"
 local file = "/Mushyo%20-%20Phantom%20Hub"
-local fallback = "5cf1af5d005c9794cf4f8d72011b3315e70b0d54"
+local fallback = "8ac96c35533d904b6cc41b653655e582277eece6"
 
 local function nonce()
     return HttpService:GenerateGUID(false)
@@ -24,23 +24,20 @@ local function resolveHead()
     return nil
 end
 
-local head = resolveHead()
-local refs = {}
-local seen = {}
-local function addRef(ref)
-    if ref and not seen[ref] then
-        seen[ref] = true
-        table.insert(refs, ref)
-    end
-end
-addRef(head)
-addRef(fallback)
-addRef("main")
-
+-- Fast path: fetch the current branch directly; query the Git API only on failure.
 local lastError
-for attempt = 1, 10 do
-    local index = math.min(math.floor((attempt - 1) / 3) + 1, #refs)
-    local link = raw .. refs[index] .. file
+local resolved
+for attempt = 1, 6 do
+    local ref
+    if attempt<=2 then
+        ref="main"
+    elseif attempt==3 then
+        resolved=resolveHead()
+        ref=resolved or fallback
+    else
+        ref=fallback
+    end
+    local link = raw .. ref .. file
     local ok, chunk = pcall(function()
         local source = game:HttpGet(link .. "?v=" .. nonce(), true)
         local run, err = loadstring(source)
@@ -53,6 +50,6 @@ for attempt = 1, 10 do
         return
     end
     lastError = chunk
-    task.wait(1)
+    if attempt<6 then task.wait(.4) end
 end
 warn("[Phantom Hub] Nao foi possivel carregar: " .. tostring(lastError))
