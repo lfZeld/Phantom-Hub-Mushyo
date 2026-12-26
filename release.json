@@ -1,7 +1,7 @@
 {
-  "version": "v308",
+  "version": "v310",
   "changes": [
-    "Sistema de aviso automático quando uma nova atualização estiver disponível.",
-    "Consulta das novidades e melhorias da versão mais recente, enquanto o hub está aberto."
+    "Pesquisa instantânea de opções, com acesso direto à aba correspondente.",
+    "Carregamento inicial otimizado e abertura do menu mais rápida."
   ]
 }
