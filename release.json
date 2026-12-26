@@ -1,8 +1,8 @@
 {
-  "version": "v313",
+  "version": "v314",
   "changes": [
-    "Auto Grab melhorado: resposta mais rápida para bolas velozes, com antecipação e Adaptive Ping mantido.",
-    "Auto Rhythm v2.7 mantido na versão atual (sem alterações adicionais no código enviado).",
-    "Compatibilidade com Delta Mobile e Phantom Tag OFF ao iniciar preservadas."
+    "Auto Grab: Highlight da bola indica o alvo (vermelho para você, ciano para outro jogador).",
+    "Melhorias de antecipação e Adaptive Ping da v313 preservadas.",
+    "Auto Rhythm v2.7 e compatibilidade com Delta Mobile mantidos."
   ]
 }
