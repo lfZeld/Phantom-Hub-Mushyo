@@ -1,8 +1,10 @@
 {
-  "version": "v314",
+  "version": "v315",
+  "commit": "c33b2dd328b331b9cf20c6b10d320ed9a79376dd",
   "changes": [
-    "Auto Grab: Highlight da bola indica o alvo (vermelho para você, ciano para outro jogador).",
-    "Melhorias de antecipação e Adaptive Ping da v313 preservadas.",
-    "Auto Rhythm v2.7 e compatibilidade com Delta Mobile mantidos."
+    "Botão UPDATE destacado na GUI com indicador NEW, visível apenas quando houver uma nova versão.",
+    "Reload do hub sem sair do jogo, mantendo a política de Auto Save existente.",
+    "Notificação indica o botão UPDATE na GUI.",
+    "Melhorias anteriores do Auto Grab, Adaptive Ping, Auto Rhythm e compatibilidade Delta mantidas."
   ]
 }
