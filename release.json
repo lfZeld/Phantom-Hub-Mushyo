@@ -1,0 +1,7 @@
+{
+  "version": "v308",
+  "changes": [
+    "Sistema de aviso automático quando uma nova atualização estiver disponível.",
+    "Consulta das novidades e melhorias da versão mais recente, enquanto o hub está aberto."
+  ]
+}
