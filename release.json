@@ -1,4 +1,8 @@
 {
-  "version": "v311",
-  "changes": []
+  "version": "v313",
+  "changes": [
+    "Auto Grab melhorado: resposta mais rápida para bolas velozes, com antecipação e Adaptive Ping mantido.",
+    "Auto Rhythm v2.7 mantido na versão atual (sem alterações adicionais no código enviado).",
+    "Compatibilidade com Delta Mobile e Phantom Tag OFF ao iniciar preservadas."
+  ]
 }
