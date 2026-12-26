@@ -1,7 +1,4 @@
 {
-  "version": "v310",
-  "changes": [
-    "Pesquisa instantânea de opções, com acesso direto à aba correspondente.",
-    "Carregamento inicial otimizado e abertura do menu mais rápida."
-  ]
+  "version": "v311",
+  "changes": []
 }
