@@ -1,10 +1,7 @@
 {
-  "version": "v345",
-  "commit": "020ee2bb51fa8c37032874d31dd1ca32ac7e0f14",
+  "version": "v346",
+  "commit": "b5ce3df95160fe6462e60f1709fda784b374998c",
   "changes": [
-    "Auto Pincel: previsão mais rápida conforme a velocidade do jogador.",
-    "Círculo mais suave e responsivo ao acompanhar mudanças de direção.",
-    "Melhorias na detecção de pulos, emotes e retorno do portal.",
-    "Ajustes de altura e do Prediction Manual."
+    "Auto Pincel: ajuste da distância inicial da previsão para 6,5 studs."
   ]
 }
