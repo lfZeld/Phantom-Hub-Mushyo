@@ -1,12 +1,9 @@
 {
-  "version": "v323",
-  "commit": "899891dbd1cc56555f0c152898bff56a64ad9bd6",
+  "version": "v324",
+  "commit": "6dafa1caebd8c53da2f482ecb2596419988ff280",
   "changes": [
-    "Interface Phantom Hub redesenhada: tema escuro, navegação compacta, ícones próprios e cartão do jogo atual.",
-    "Abas com controles legíveis, fontes proporcionais e switches padronizados.",
-    "Admin Detection e Phantom Tag reunidos em Esp admin + Tag Phantom.",
-    "Configurações em cartões com sliders de largura, altura e escala; ajustes de layout para PC e mobile.",
-    "Seletor expansível de CFGs, seleção separada da aplicação pelo Load e correções de alinhamento.",
-    "Verificação de atualizações a cada 25 segundos e ao abrir a GUI ou Logs Update, com rotas alternativas para evitar cache."
+    "Tamanho padrão da janela fixado em 790 × 510 no PC; em telas menores, ajuste automático ao espaço disponível.",
+    "Trocar de aba não altera mais as dimensões ou o posicionamento da janela.",
+    "Sliders e redimensionamento manual continuam funcionando e são respeitados ao navegar."
   ]
 }
