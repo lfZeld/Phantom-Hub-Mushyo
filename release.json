@@ -1,8 +1,12 @@
 {
-  "version": "v316",
-  "commit": "3357f4360fced941f2b13fc637ead961dacdcc26",
+  "version": "v323",
+  "commit": "899891dbd1cc56555f0c152898bff56a64ad9bd6",
   "changes": [
-    "Notificação de nova atualização no lado esquerdo da tela.",
-    "Botão UPDATE com NEW e reload do hub preservados."
+    "Interface Phantom Hub redesenhada: tema escuro, navegação compacta, ícones próprios e cartão do jogo atual.",
+    "Abas com controles legíveis, fontes proporcionais e switches padronizados.",
+    "Admin Detection e Phantom Tag reunidos em Esp admin + Tag Phantom.",
+    "Configurações em cartões com sliders de largura, altura e escala; ajustes de layout para PC e mobile.",
+    "Seletor expansível de CFGs, seleção separada da aplicação pelo Load e correções de alinhamento.",
+    "Verificação de atualizações a cada 25 segundos e ao abrir a GUI ou Logs Update, com rotas alternativas para evitar cache."
   ]
 }
