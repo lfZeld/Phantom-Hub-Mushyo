@@ -1,10 +1,9 @@
 {
-  "version": "v354",
-  "commit": "fec6825a0a5e9762e64528891d1b53f327a7f72d",
+  "version": "v372",
+  "commit": "05c0541302c2972fe3e6d3f1de465b020d7bb3af",
   "changes": [
-    "Auto Pincel: previsão mais responsiva durante a caminhada e os saltos, com círculo mais suave.",
-    "Auto Pincel: melhor detecção no retorno pelo portal e leitura mais precisa do piso.",
-    "Configurações: Set Auto Load abaixo do Auto Save.",
-    "Sistema de Update: verificação de novas atualizações mais rápida."
+    "Auto Pincel: melhorias no prediction, seleção de alvo e controles de velocidade e limite.",
+    "Auto Pincel: ajustes no visual do alcance e na detecção de saltos e portais.",
+    "Tela de boas-vindas: alinhamento corrigido ao abrir e reabrir."
   ]
 }
