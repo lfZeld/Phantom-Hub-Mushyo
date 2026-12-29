@@ -1,7 +1,10 @@
 {
-  "version": "v346",
-  "commit": "b5ce3df95160fe6462e60f1709fda784b374998c",
+  "version": "v354",
+  "commit": "fec6825a0a5e9762e64528891d1b53f327a7f72d",
   "changes": [
-    "Auto Pincel: ajuste da distância inicial da previsão para 6,5 studs."
+    "Auto Pincel: previsão mais responsiva durante a caminhada e os saltos, com círculo mais suave.",
+    "Auto Pincel: melhor detecção no retorno pelo portal e leitura mais precisa do piso.",
+    "Configurações: Set Auto Load abaixo do Auto Save.",
+    "Sistema de Update: verificação de novas atualizações mais rápida."
   ]
 }
