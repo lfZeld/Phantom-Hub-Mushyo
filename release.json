@@ -1,9 +1,8 @@
 {
-  "version": "v372",
-  "commit": "05c0541302c2972fe3e6d3f1de465b020d7bb3af",
+  "version": "v373",
+  "commit": "79507eb2dad93fbfc2d29a89cc7d308073f25c44",
   "changes": [
-    "Auto Pincel: melhorias no prediction, seleção de alvo e controles de velocidade e limite.",
-    "Auto Pincel: ajustes no visual do alcance e na detecção de saltos e portais.",
-    "Tela de boas-vindas: alinhamento corrigido ao abrir e reabrir."
+    "Auto Pincel: perfis experimentais de velocidade e salto para as três molas.",
+    "Caminhada normal continua respeitando os sliders de Auto Predict."
   ]
 }
