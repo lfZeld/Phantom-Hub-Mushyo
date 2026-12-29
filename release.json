@@ -1,8 +1,7 @@
 {
-  "version": "v373",
-  "commit": "79507eb2dad93fbfc2d29a89cc7d308073f25c44",
+  "version": "v374",
+  "commit": "6c53e46acaa5d414688a1409d82f86c419b51051",
   "changes": [
-    "Auto Pincel: perfis experimentais de velocidade e salto para as três molas.",
-    "Caminhada normal continua respeitando os sliders de Auto Predict."
+    "Configurações: Auto Save dos sliders e Target Bind do Auto Pincel corrigido."
   ]
 }
