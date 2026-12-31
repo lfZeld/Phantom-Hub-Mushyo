@@ -1,7 +1,7 @@
 {
-  "version": "v375",
-  "commit": "41e56fc85652a21d4b08bd1a50cab95a6dbfc670",
+  "version": "v376",
+  "commit": "b72f4fcb02554dfba581a12e018c4812b3083d1e",
   "changes": [
-    "Auto Pincel: opção Sem Validação adicionada abaixo do Auto Prediction."
+    "Auto Pincel: posição do botão Sem Validação corrigida."
   ]
 }
