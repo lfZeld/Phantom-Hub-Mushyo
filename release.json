@@ -1,7 +1,7 @@
 {
-  "version": "v374",
-  "commit": "6c53e46acaa5d414688a1409d82f86c419b51051",
+  "version": "v375",
+  "commit": "41e56fc85652a21d4b08bd1a50cab95a6dbfc670",
   "changes": [
-    "Configurações: Auto Save dos sliders e Target Bind do Auto Pincel corrigido."
+    "Auto Pincel: opção Sem Validação adicionada abaixo do Auto Prediction."
   ]
 }
